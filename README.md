@@ -8,14 +8,14 @@ Loja online da Freitas Imports (moda masculina, relógios e perfumes), com paine
 
 | Endereço | O que é |
 |---|---|
-| `/` | Página inicial: carrossel de banners, destaques, promoções e novidades |
+| `/` | Primeira tela: página de links (loja online, WhatsApp, promoções, Instagram, endereço). A mesma página fica em `/links` |
+| `/loja` | Loja: carrossel de banners, destaques, promoções e novidades |
 | `/produtos` | Catálogo com categorias, busca, promoções e ordenação |
 | `/produto/[nome]` | Página do produto: fotos, tamanhos, cores, estoque, sacola e WhatsApp |
 | `/carrinho` | Sacola |
 | `/checkout` | Dados do cliente, entrega (frete por CEP ou retirada), cupom e forma de pagamento |
 | `/pedido/[código]` | Acompanhamento do pedido pelo cliente (link único e secreto) |
 | `/trocas`, `/privacidade`, `/sobre` | Política de trocas (CDC), privacidade (LGPD) e contato |
-| `/links` | Página para o link da bio do Instagram |
 | `/admin` | Painel administrativo (exige login) |
 
 ## Painel administrativo (`/admin`)

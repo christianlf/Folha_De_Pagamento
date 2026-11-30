@@ -40,7 +40,7 @@ export default function Header({ categorias }: Props) {
           {menuAberto ? <IconeFechar /> : <IconeMenu />}
         </button>
 
-        <Link href="/" className="flex items-center gap-3" onClick={() => setMenuAberto(false)}>
+        <Link href="/loja" className="flex items-center gap-3" onClick={() => setMenuAberto(false)}>
           <Image
             src="/logo.png"
             alt="Freitas Imports"

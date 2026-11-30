@@ -119,7 +119,7 @@ export default async function PainelPage() {
         <Link href="/admin/categorias" className={estilo.botaoSecundario}>
           Categorias
         </Link>
-        <Link href="/" target="_blank" className={estilo.botaoSecundario}>
+        <Link href="/loja" target="_blank" className={estilo.botaoSecundario}>
           Ver loja ↗
         </Link>
       </div>

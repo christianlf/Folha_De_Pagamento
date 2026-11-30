@@ -9,9 +9,9 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const base = siteUrl();
   const [categorias, produtos] = await Promise.all([getCategorias(), getProdutos()]);
   return [
-    { url: base, changeFrequency: 'daily', priority: 1 },
+    { url: base, changeFrequency: 'weekly', priority: 1 },
+    { url: `${base}/loja`, changeFrequency: 'daily', priority: 1 },
     { url: `${base}/produtos`, changeFrequency: 'daily', priority: 0.9 },
-    { url: `${base}/links`, changeFrequency: 'monthly', priority: 0.5 },
     { url: `${base}/sobre`, changeFrequency: 'monthly', priority: 0.4 },
     { url: `${base}/trocas`, changeFrequency: 'yearly', priority: 0.3 },
     { url: `${base}/privacidade`, changeFrequency: 'yearly', priority: 0.3 },

@@ -58,8 +58,8 @@ export default async function ProdutoPage({ params }: Props) {
         dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, '\\u003c') }}
       />
       <nav className="mb-6 flex flex-wrap items-center gap-2 text-sm text-suave" aria-label="Você está em">
-        <Link href="/" className="hover:text-texto">
-          Início
+        <Link href="/loja" className="hover:text-texto">
+          Loja
         </Link>
         <span>/</span>
         {produto.category.id && (

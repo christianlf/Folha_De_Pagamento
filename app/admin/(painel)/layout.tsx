@@ -36,7 +36,7 @@ export default async function PainelLayout({ children }: { children: React.React
             {user.email}
           </p>
           <div className="mt-3 flex gap-3 text-sm">
-            <Link href="/" target="_blank" className="text-ouro hover:underline">
+            <Link href="/loja" target="_blank" className="text-ouro hover:underline">
               Ver loja ↗
             </Link>
             <form action={logout}>

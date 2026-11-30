@@ -12,6 +12,7 @@ export const revalidate = 60;
 export const metadata: Metadata = {
   title: `${LOJA.nome} — Links`,
   description: `${LOJA.nome}: ${LOJA.slogan}. Compre online ou fale com a gente no WhatsApp.`,
+  alternates: { canonical: '/' }, // mesmo conteúdo da primeira tela do site
   openGraph: { title: LOJA.nome, description: LOJA.slogan, type: 'website', locale: 'pt_BR', images: ['/logo.png'] },
 };
 
@@ -32,7 +33,7 @@ export default async function LinksPage() {
 
         <nav className={`${s.links} ${s.in} ${s.d3}`} aria-label="Links principais">
           {/* Botão principal: abre a loja online */}
-          <Link className={`${s.btn} ${s.main}`} href="/">
+          <Link className={`${s.btn} ${s.main}`} href="/loja">
             <IconeSacola className={s.icon} />
             <span className={s.label}>
               Comprar na loja online<small>Produtos, preços e novidades</small>

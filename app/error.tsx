@@ -15,10 +15,10 @@ export default function Erro({ reset }: { error: Error & { digest?: string }; re
             Tentar de novo
           </button>
           <Link
-            href="/"
+            href="/loja"
             className="rounded-full border border-borda px-7 py-3 text-texto hover:border-ouro hover:text-ouro"
           >
-            Início
+            Ir para a loja
           </Link>
         </div>
       </div>
