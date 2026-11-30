@@ -1,27 +1,22 @@
 {
-  "name": "fashion-store",
+  "name": "freitas-imports",
   "version": "0.1.0",
   "private": true,
   "scripts": {
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint"
+    "lint": "eslint",
+    "typecheck": "tsc --noEmit",
+    "verificar": "tsc --noEmit && eslint && npm test && next build",
+    "test": "node --test --experimental-strip-types --disable-warning=MODULE_TYPELESS_PACKAGE_JSON \"tests/**/*.test.ts\""
   },
   "dependencies": {
-    "@prisma/client": "^7.10.0",
-    "@stripe/stripe-js": "^9.17.0",
-    "bcryptjs": "^3.0.3",
-    "clsx": "^2.1.1",
-    "date-fns": "^4.4.0",
-    "lucide-react": "^1.48.0",
+    "@supabase/ssr": "^0.12.7",
+    "@supabase/supabase-js": "^2.119.2",
     "next": "16.3.6",
-    "next-auth": "^4.24.15",
-    "prisma": "^7.10.0",
     "react": "19.2.8",
     "react-dom": "19.2.8",
-    "react-hook-form": "^7.88.0",
-    "stripe": "^22.6.2",
     "zod": "^4.6.5"
   },
   "devDependencies": {
@@ -32,7 +27,9 @@
     "eslint": "^9",
     "eslint-config-next": "16.3.6",
     "tailwindcss": "^4",
-    "typescript": "^5",
-    "vercel": "^60.0.0"
+    "typescript": "^5"
+  },
+  "engines": {
+    "node": ">=22.6"
   }
 }

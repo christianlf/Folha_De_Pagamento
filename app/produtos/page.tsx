@@ -1,407 +1,124 @@
-'use client';
-
-import { useState, useMemo, Suspense } from 'react';
-import { useSearchParams } from 'next/navigation';
+import type { Metadata } from 'next';
+import Link from 'next/link';
 import ProductCard from '@/components/ProductCard';
-import { Filter, X, ChevronDown } from 'lucide-react';
-import { products, categories } from '@/lib/mock-data';
+import { IconeBusca } from '@/components/icones';
+import { getCategorias, getProdutos, type Ordem } from '@/lib/catalogo';
 
-function ProdutosContent() {
-  const searchParams = useSearchParams();
-  const categoryParam = searchParams.get('categoria');
-  
-  const [isFilterOpen, setIsFilterOpen] = useState(false);
-  const [selectedCategory, setSelectedCategory] = useState(categoryParam || 'todos');
-  const [selectedSizes, setSelectedSizes] = useState<string[]>([]);
-  const [selectedColors, setSelectedColors] = useState<string[]>([]);
-  const [priceRange, setPriceRange] = useState<[number, number]>([0, 1000]);
-  const [sortBy, setSortBy] = useState('relevance');
-  const [showOnlyNew, setShowOnlyNew] = useState(false);
-  const [showOnlyDiscount, setShowOnlyDiscount] = useState(false);
+export const metadata: Metadata = { title: 'Produtos' };
 
-  // Get all unique sizes and colors
-  const allSizes = useMemo(() => {
-    const sizes = new Set<string>();
-    products.forEach(p => p.variants.forEach(v => sizes.add(v.size)));
-    return Array.from(sizes).sort();
-  }, []);
+type Params = { categoria?: string; busca?: string; promocao?: string; ordem?: string };
 
-  const allColors = useMemo(() => {
-    const colors = new Map<string, string>();
-    products.forEach(p => 
-      p.variants.forEach(v => {
-        if (v.colorHex) colors.set(v.color, v.colorHex);
-      })
-    );
-    return Array.from(colors.entries());
-  }, []);
+const ORDENS: { valor: Ordem; label: string }[] = [
+  { valor: 'relevancia', label: 'Destaques' },
+  { valor: 'recentes', label: 'Mais recentes' },
+  { valor: 'menor-preco', label: 'Menor preço' },
+  { valor: 'maior-preco', label: 'Maior preço' },
+];
 
-  // Filter products
-  const filteredProducts = useMemo(() => {
-    let filtered = [...products];
+// monta o link mantendo os filtros atuais e trocando só o que mudou
+function url(atual: Params, muda: Partial<Params>) {
+  const p = new URLSearchParams();
+  const tudo = { ...atual, ...muda };
+  for (const [k, v] of Object.entries(tudo)) if (v) p.set(k, v);
+  const s = p.toString();
+  return s ? `/produtos?${s}` : '/produtos';
+}
 
-    // Category filter
-    if (selectedCategory !== 'todos') {
-      filtered = filtered.filter(p => p.category.slug === selectedCategory);
-    }
+export default async function ProdutosPage({ searchParams }: { searchParams: Promise<Params> }) {
+  const sp = await searchParams;
+  const ordem = (ORDENS.find((o) => o.valor === sp.ordem)?.valor ?? 'relevancia') as Ordem;
+  const promocao = sp.promocao === '1';
 
-    // Size filter
-    if (selectedSizes.length > 0) {
-      filtered = filtered.filter(p => 
-        p.variants.some(v => selectedSizes.includes(v.size))
-      );
-    }
+  const [categorias, produtos] = await Promise.all([
+    getCategorias(),
+    getProdutos({ categoria: sp.categoria, busca: sp.busca, promocao, ordem }),
+  ]);
 
-    // Color filter
-    if (selectedColors.length > 0) {
-      filtered = filtered.filter(p =>
-        p.variants.some(v => selectedColors.includes(v.color))
-      );
-    }
+  const categoriaAtual = categorias.find((c) => c.slug === sp.categoria);
+  const titulo = promocao
+    ? 'Promoções'
+    : (categoriaAtual?.name ?? (sp.busca ? `Busca: “${sp.busca}”` : 'Todos os produtos'));
 
-    // Price filter
-    filtered = filtered.filter(p => 
-      p.price >= priceRange[0] && p.price <= priceRange[1]
-    );
-
-    // New items filter
-    if (showOnlyNew) {
-      filtered = filtered.filter(p => p.isNew);
-    }
-
-    // Discount filter
-    if (showOnlyDiscount) {
-      filtered = filtered.filter(p => p.compareAtPrice && p.compareAtPrice > p.price);
-    }
-
-    // Sort
-    switch (sortBy) {
-      case 'price-asc':
-        filtered.sort((a, b) => a.price - b.price);
-        break;
-      case 'price-desc':
-        filtered.sort((a, b) => b.price - a.price);
-        break;
-      case 'newest':
-        filtered.sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
-        break;
-      case 'popular':
-        filtered.sort((a, b) => (b.reviewCount || 0) - (a.reviewCount || 0));
-        break;
-    }
-
-    return filtered;
-  }, [selectedCategory, selectedSizes, selectedColors, priceRange, sortBy, showOnlyNew, showOnlyDiscount]);
-
-  const toggleSize = (size: string) => {
-    setSelectedSizes(prev =>
-      prev.includes(size) ? prev.filter(s => s !== size) : [...prev, size]
-    );
-  };
-
-  const toggleColor = (color: string) => {
-    setSelectedColors(prev =>
-      prev.includes(color) ? prev.filter(c => c !== color) : [...prev, color]
-    );
-  };
-
-  const clearFilters = () => {
-    setSelectedCategory('todos');
-    setSelectedSizes([]);
-    setSelectedColors([]);
-    setPriceRange([0, 1000]);
-    setShowOnlyNew(false);
-    setShowOnlyDiscount(false);
-  };
-
-  const activeFiltersCount = 
-    (selectedCategory !== 'todos' ? 1 : 0) +
-    selectedSizes.length +
-    selectedColors.length +
-    (showOnlyNew ? 1 : 0) +
-    (showOnlyDiscount ? 1 : 0);
+  const chip = (ativo: boolean) =>
+    `flex-none rounded-full border px-4 py-2 text-sm transition-colors ${
+      ativo
+        ? 'border-ouro bg-ouro text-fundo'
+        : 'border-borda bg-superficie text-texto hover:border-ouro hover:text-ouro'
+    }`;
 
   return (
-    <div className="min-h-screen bg-gray-50">
-      <div className="container mx-auto px-4 py-8">
-        {/* Header */}
-        <div className="mb-8">
-          <h1 className="text-4xl font-bold mb-2">Produtos</h1>
-          <p className="text-gray-600">
-            {filteredProducts.length} {filteredProducts.length === 1 ? 'produto encontrado' : 'produtos encontrados'}
+    <div className="mx-auto max-w-7xl px-4 py-10">
+      <div className="flex flex-col gap-5 md:flex-row md:items-end md:justify-between">
+        <div>
+          <h1 className="font-display text-3xl text-texto md:text-4xl">{titulo}</h1>
+          <p className="mt-1 text-sm text-suave">
+            {produtos.length} {produtos.length === 1 ? 'produto' : 'produtos'}
           </p>
         </div>
 
-        <div className="flex gap-8">
-          {/* Sidebar Filters - Desktop */}
-          <aside className="hidden lg:block w-64 flex-shrink-0">
-            <div className="bg-white rounded-lg p-6 sticky top-24">
-              <div className="flex justify-between items-center mb-6">
-                <h2 className="font-semibold text-lg">Filtros</h2>
-                {activeFiltersCount > 0 && (
-                  <button
-                    onClick={clearFilters}
-                    className="text-sm text-gray-600 hover:text-black"
-                  >
-                    Limpar
-                  </button>
-                )}
-              </div>
-
-              {/* Category Filter */}
-              <div className="mb-6">
-                <h3 className="font-medium mb-3">Categoria</h3>
-                <div className="space-y-2">
-                  <label className="flex items-center">
-                    <input
-                      type="radio"
-                      checked={selectedCategory === 'todos'}
-                      onChange={() => setSelectedCategory('todos')}
-                      className="mr-2"
-                    />
-                    <span className="text-sm">Todos</span>
-                  </label>
-                  {categories.map(cat => (
-                    <label key={cat.id} className="flex items-center">
-                      <input
-                        type="radio"
-                        checked={selectedCategory === cat.slug}
-                        onChange={() => setSelectedCategory(cat.slug)}
-                        className="mr-2"
-                      />
-                      <span className="text-sm">{cat.name}</span>
-                    </label>
-                  ))}
-                </div>
-              </div>
-
-              {/* Size Filter */}
-              <div className="mb-6">
-                <h3 className="font-medium mb-3">Tamanho</h3>
-                <div className="flex flex-wrap gap-2">
-                  {allSizes.map(size => (
-                    <button
-                      key={size}
-                      onClick={() => toggleSize(size)}
-                      className={`px-3 py-1 border rounded text-sm ${
-                        selectedSizes.includes(size)
-                          ? 'bg-black text-white border-black'
-                          : 'bg-white text-gray-700 border-gray-300 hover:border-black'
-                      }`}
-                    >
-                      {size}
-                    </button>
-                  ))}
-                </div>
-              </div>
-
-              {/* Color Filter */}
-              <div className="mb-6">
-                <h3 className="font-medium mb-3">Cor</h3>
-                <div className="space-y-2">
-                  {allColors.map(([color, hex]) => (
-                    <label key={color} className="flex items-center">
-                      <input
-                        type="checkbox"
-                        checked={selectedColors.includes(color)}
-                        onChange={() => toggleColor(color)}
-                        className="mr-2"
-                      />
-                      <div
-                        className="w-4 h-4 rounded-full border border-gray-300 mr-2"
-                        style={{ backgroundColor: hex }}
-                      />
-                      <span className="text-sm">{color}</span>
-                    </label>
-                  ))}
-                </div>
-              </div>
-
-              {/* Quick Filters */}
-              <div className="mb-6">
-                <h3 className="font-medium mb-3">Filtros Rápidos</h3>
-                <div className="space-y-2">
-                  <label className="flex items-center">
-                    <input
-                      type="checkbox"
-                      checked={showOnlyNew}
-                      onChange={(e) => setShowOnlyNew(e.target.checked)}
-                      className="mr-2"
-                    />
-                    <span className="text-sm">Novidades</span>
-                  </label>
-                  <label className="flex items-center">
-                    <input
-                      type="checkbox"
-                      checked={showOnlyDiscount}
-                      onChange={(e) => setShowOnlyDiscount(e.target.checked)}
-                      className="mr-2"
-                    />
-                    <span className="text-sm">Em promoção</span>
-                  </label>
-                </div>
-              </div>
-
-              {/* Price Range */}
-              <div>
-                <h3 className="font-medium mb-3">Faixa de Preço</h3>
-                <div className="space-y-2">
-                  <input
-                    type="range"
-                    min="0"
-                    max="1000"
-                    step="50"
-                    value={priceRange[1]}
-                    onChange={(e) => setPriceRange([0, parseInt(e.target.value)])}
-                    className="w-full"
-                  />
-                  <div className="text-sm text-gray-600">
-                    Até R$ {priceRange[1].toFixed(2)}
-                  </div>
-                </div>
-              </div>
-            </div>
-          </aside>
-
-          {/* Main Content */}
-          <div className="flex-1">
-            {/* Mobile Filter Button & Sort */}
-            <div className="flex justify-between items-center mb-6">
-              <button
-                onClick={() => setIsFilterOpen(true)}
-                className="lg:hidden flex items-center space-x-2 px-4 py-2 border border-gray-300 rounded-lg"
-              >
-                <Filter size={20} />
-                <span>Filtros</span>
-                {activeFiltersCount > 0 && (
-                  <span className="bg-black text-white text-xs px-2 py-0.5 rounded-full">
-                    {activeFiltersCount}
-                  </span>
-                )}
-              </button>
-
-              {/* Sort */}
-              <div className="relative">
-                <select
-                  value={sortBy}
-                  onChange={(e) => setSortBy(e.target.value)}
-                  className="appearance-none px-4 py-2 pr-10 border border-gray-300 rounded-lg focus:outline-none focus:border-black"
-                >
-                  <option value="relevance">Relevância</option>
-                  <option value="newest">Mais recentes</option>
-                  <option value="popular">Mais populares</option>
-                  <option value="price-asc">Menor preço</option>
-                  <option value="price-desc">Maior preço</option>
-                </select>
-                <ChevronDown className="absolute right-3 top-1/2 transform -translate-y-1/2 pointer-events-none" size={16} />
-              </div>
-            </div>
-
-            {/* Products Grid */}
-            {filteredProducts.length > 0 ? (
-              <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-4 md:gap-6">
-                {filteredProducts.map(product => (
-                  <ProductCard key={product.id} product={product} />
-                ))}
-              </div>
-            ) : (
-              <div className="text-center py-16">
-                <p className="text-gray-600 text-lg mb-4">
-                  Nenhum produto encontrado com os filtros selecionados
-                </p>
-                <button
-                  onClick={clearFilters}
-                  className="text-black font-medium hover:underline"
-                >
-                  Limpar filtros
-                </button>
-              </div>
-            )}
-          </div>
-        </div>
+        <form action="/produtos" className="relative w-full md:w-80">
+          {sp.categoria && <input type="hidden" name="categoria" value={sp.categoria} />}
+          <IconeBusca className="absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-suave" />
+          <input
+            name="busca"
+            type="search"
+            defaultValue={sp.busca ?? ''}
+            placeholder="Buscar produto"
+            aria-label="Buscar produto"
+            className="w-full rounded-full border border-borda bg-superficie py-2.5 pl-10 pr-4 text-base text-texto placeholder:text-suave/70 focus:border-ouro focus:outline-none md:text-sm"
+          />
+        </form>
       </div>
 
-      {/* Mobile Filter Modal */}
-      {isFilterOpen && (
-        <div className="fixed inset-0 bg-black/50 z-50 lg:hidden">
-          <div className="absolute right-0 top-0 bottom-0 w-full max-w-sm bg-white overflow-y-auto">
-            <div className="p-6">
-              <div className="flex justify-between items-center mb-6">
-                <h2 className="font-semibold text-lg">Filtros</h2>
-                <button onClick={() => setIsFilterOpen(false)}>
-                  <X size={24} />
-                </button>
-              </div>
+      <div className="sem-barra -mx-4 mt-7 flex gap-2 overflow-x-auto px-4">
+        <Link
+          href={url(sp, { categoria: undefined, promocao: undefined })}
+          className={chip(!sp.categoria && !promocao)}
+        >
+          Todos
+        </Link>
+        {categorias.map((c) => (
+          <Link
+            key={c.id}
+            href={url(sp, { categoria: c.slug, promocao: undefined })}
+            className={chip(sp.categoria === c.slug)}
+          >
+            {c.name}
+          </Link>
+        ))}
+        <Link href={url(sp, { categoria: undefined, promocao: promocao ? undefined : '1' })} className={chip(promocao)}>
+          Promoções
+        </Link>
+      </div>
 
-              {/* Same filters as desktop */}
-              <div className="space-y-6">
-                {/* Category */}
-                <div>
-                  <h3 className="font-medium mb-3">Categoria</h3>
-                  <div className="space-y-2">
-                    <label className="flex items-center">
-                      <input
-                        type="radio"
-                        checked={selectedCategory === 'todos'}
-                        onChange={() => setSelectedCategory('todos')}
-                        className="mr-2"
-                      />
-                      <span className="text-sm">Todos</span>
-                    </label>
-                    {categories.map(cat => (
-                      <label key={cat.id} className="flex items-center">
-                        <input
-                          type="radio"
-                          checked={selectedCategory === cat.slug}
-                          onChange={() => setSelectedCategory(cat.slug)}
-                          className="mr-2"
-                        />
-                        <span className="text-sm">{cat.name}</span>
-                      </label>
-                    ))}
-                  </div>
-                </div>
+      <div className="mt-5 flex flex-wrap items-center gap-x-4 gap-y-2 text-sm">
+        <span className="text-suave">Ordenar:</span>
+        {ORDENS.map((o) => (
+          <Link
+            key={o.valor}
+            href={url(sp, { ordem: o.valor === 'relevancia' ? undefined : o.valor })}
+            className={o.valor === ordem ? 'text-ouro' : 'text-suave hover:text-texto'}
+            aria-current={o.valor === ordem ? 'true' : undefined}
+          >
+            {o.label}
+          </Link>
+        ))}
+      </div>
 
-                {/* Size */}
-                <div>
-                  <h3 className="font-medium mb-3">Tamanho</h3>
-                  <div className="flex flex-wrap gap-2">
-                    {allSizes.map(size => (
-                      <button
-                        key={size}
-                        onClick={() => toggleSize(size)}
-                        className={`px-3 py-1 border rounded text-sm ${
-                          selectedSizes.includes(size)
-                            ? 'bg-black text-white border-black'
-                            : 'bg-white text-gray-700 border-gray-300'
-                        }`}
-                      >
-                        {size}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-
-                {/* Apply Filters Button */}
-                <button
-                  onClick={() => setIsFilterOpen(false)}
-                  className="w-full bg-black text-white py-3 rounded-lg font-medium"
-                >
-                  Ver {filteredProducts.length} produtos
-                </button>
-              </div>
-            </div>
-          </div>
+      {produtos.length === 0 ? (
+        <div className="py-24 text-center">
+          <p className="font-display text-xl text-texto">Nenhum produto encontrado</p>
+          <Link href="/produtos" className="mt-3 inline-block text-sm text-ouro hover:underline">
+            Ver todos os produtos
+          </Link>
+        </div>
+      ) : (
+        <div className="mt-8 grid grid-cols-2 gap-x-4 gap-y-8 md:grid-cols-3 lg:grid-cols-4">
+          {produtos.map((p, i) => (
+            <ProductCard key={p.id} product={p} prioridade={i < 4} />
+          ))}
         </div>
       )}
     </div>
-  );
-}
-
-export default function ProdutosPage() {
-  return (
-    <Suspense fallback={<div className="min-h-screen bg-gray-50 flex items-center justify-center">Carregando...</div>}>
-      <ProdutosContent />
-    </Suspense>
   );
 }

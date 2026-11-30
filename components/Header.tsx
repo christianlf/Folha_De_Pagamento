@@ -1,142 +1,122 @@
 'use client';
 
 import Link from 'next/link';
+import Image from 'next/image';
 import { useState } from 'react';
-import { Search, ShoppingBag, User, Heart, Menu, X } from 'lucide-react';
+import { usePathname } from 'next/navigation';
 import { useCart } from '@/context/CartContext';
-import { categories } from '@/lib/mock-data';
+import { IconeBusca, IconeFechar, IconeMenu, IconeSacola } from '@/components/icones';
 
-export default function Header() {
+interface Props {
+  categorias: { name: string; slug: string }[];
+}
+
+export default function Header({ categorias }: Props) {
   const { getCartCount } = useCart();
-  const [isMenuOpen, setIsMenuOpen] = useState(false);
-  const [isSearchOpen, setIsSearchOpen] = useState(false);
+  const [menuAberto, setMenuAberto] = useState(false);
+  const [buscaAberta, setBuscaAberta] = useState(false);
+  const pathname = usePathname();
+  const qtd = getCartCount();
+
+  const links = [
+    { href: '/produtos', label: 'Todos' },
+    ...categorias.map((c) => ({ href: `/produtos?categoria=${c.slug}`, label: c.name })),
+    { href: '/produtos?promocao=1', label: 'Promoções' },
+  ];
 
   return (
-    <header className="sticky top-0 z-50 bg-white border-b border-gray-200">
-      {/* Top Banner */}
-      <div className="bg-black text-white text-center py-2 text-sm">
-        <p>🔥 Frete grátis em compras acima de R$ 299 | Parcele em até 6x sem juros 🔥</p>
-      </div>
+    <header className="sticky top-0 z-50 border-b border-borda bg-fundo/85 backdrop-blur-md">
+      <p className="sem-barra overflow-x-auto whitespace-nowrap border-b border-borda/60 bg-superficie px-4 py-1.5 text-center text-[11px] tracking-wide text-suave sm:text-xs">
+        Envio para todo o Brasil <span className="mx-2 text-ouro">·</span> Pix ou cartão{' '}
+        <span className="mx-2 text-ouro">·</span> Troca em 7 dias
+      </p>
+      <div className="mx-auto flex h-16 max-w-7xl items-center gap-4 px-4 md:h-20">
+        <button
+          onClick={() => setMenuAberto((v) => !v)}
+          className="-ml-2 p-2 text-texto lg:hidden"
+          aria-label={menuAberto ? 'Fechar menu' : 'Abrir menu'}
+          aria-expanded={menuAberto}
+        >
+          {menuAberto ? <IconeFechar /> : <IconeMenu />}
+        </button>
 
-      {/* Main Header */}
-      <div className="container mx-auto px-4">
-        <div className="flex items-center justify-between h-20">
-          {/* Mobile Menu Button */}
+        <Link href="/" className="flex items-center gap-3" onClick={() => setMenuAberto(false)}>
+          <Image
+            src="/logo.png"
+            alt="Freitas Imports"
+            width={44}
+            height={44}
+            priority
+            className="h-10 w-10 md:h-11 md:w-11"
+          />
+          <span className="hidden font-display text-lg tracking-[0.18em] text-ouro sm:block">FREITAS IMPORTS</span>
+        </Link>
+
+        <nav className="mx-auto hidden items-center gap-7 lg:flex" aria-label="Categorias">
+          {links.map((l) => (
+            <Link key={l.href} href={l.href} className="text-sm text-suave transition-colors hover:text-ouro">
+              {l.label}
+            </Link>
+          ))}
+        </nav>
+
+        <div className="ml-auto flex items-center gap-1 lg:ml-0">
           <button
-            onClick={() => setIsMenuOpen(!isMenuOpen)}
-            className="lg:hidden p-2"
-            aria-label="Menu"
+            onClick={() => setBuscaAberta((v) => !v)}
+            className="rounded-full p-2.5 text-texto transition-colors hover:bg-superficie hover:text-ouro"
+            aria-label="Buscar"
           >
-            {isMenuOpen ? <X size={24} /> : <Menu size={24} />}
+            <IconeBusca />
           </button>
-
-          {/* Logo */}
-          <Link href="/" className="text-2xl font-bold tracking-tight">
-            FREITAS_IMPORTS
+          <Link
+            href="/carrinho"
+            className="relative rounded-full p-2.5 text-texto transition-colors hover:bg-superficie hover:text-ouro"
+            aria-label={`Carrinho, ${qtd} ${qtd === 1 ? 'item' : 'itens'}`}
+          >
+            <IconeSacola />
+            {qtd > 0 && (
+              <span className="absolute right-0.5 top-0.5 flex h-5 min-w-5 items-center justify-center rounded-full bg-ouro px-1 text-[11px] font-semibold text-fundo">
+                {qtd}
+              </span>
+            )}
           </Link>
-
-          {/* Desktop Navigation */}
-          <nav className="hidden lg:flex items-center space-x-8">
-            {categories.map((category) => (
-              <Link
-                key={category.id}
-                href={`/produtos?categoria=${category.slug}`}
-                className="text-sm font-medium text-gray-700 hover:text-black transition-colors"
-              >
-                {category.name}
-              </Link>
-            ))}
-          </nav>
-
-          {/* Actions */}
-          <div className="flex items-center space-x-4">
-            <button
-              onClick={() => setIsSearchOpen(!isSearchOpen)}
-              className="p-2 hover:bg-gray-100 rounded-full transition-colors"
-              aria-label="Buscar"
-            >
-              <Search size={20} />
-            </button>
-
-            <Link
-              href="/conta"
-              className="hidden md:block p-2 hover:bg-gray-100 rounded-full transition-colors"
-              aria-label="Minha conta"
-            >
-              <User size={20} />
-            </Link>
-
-            <Link
-              href="/favoritos"
-              className="hidden md:block p-2 hover:bg-gray-100 rounded-full transition-colors"
-              aria-label="Favoritos"
-            >
-              <Heart size={20} />
-            </Link>
-
-            <Link
-              href="/carrinho"
-              className="relative p-2 hover:bg-gray-100 rounded-full transition-colors"
-              aria-label="Carrinho"
-            >
-              <ShoppingBag size={20} />
-              {getCartCount() > 0 && (
-                <span className="absolute top-0 right-0 bg-black text-white text-xs w-5 h-5 rounded-full flex items-center justify-center font-medium">
-                  {getCartCount()}
-                </span>
-              )}
-            </Link>
-          </div>
         </div>
-
-        {/* Search Bar */}
-        {isSearchOpen && (
-          <div className="pb-4">
-            <div className="relative">
-              <Search className="absolute left-4 top-1/2 transform -translate-y-1/2 text-gray-400" size={20} />
-              <input
-                type="text"
-                placeholder="Buscar produtos..."
-                className="w-full pl-12 pr-4 py-3 border border-gray-300 rounded-full focus:outline-none focus:border-black transition-colors"
-                autoFocus
-              />
-            </div>
-          </div>
-        )}
       </div>
 
-      {/* Mobile Menu */}
-      {isMenuOpen && (
-        <div className="lg:hidden border-t border-gray-200 bg-white">
-          <nav className="container mx-auto px-4 py-4 space-y-4">
-            {categories.map((category) => (
-              <Link
-                key={category.id}
-                href={`/produtos?categoria=${category.slug}`}
-                className="block text-sm font-medium text-gray-700 hover:text-black transition-colors py-2"
-                onClick={() => setIsMenuOpen(false)}
-              >
-                {category.name}
-              </Link>
+      {buscaAberta && (
+        <form action="/produtos" className="mx-auto max-w-7xl px-4 pb-4" onSubmit={() => setBuscaAberta(false)}>
+          <label className="relative block">
+            <span className="sr-only">Buscar produtos</span>
+            <IconeBusca className="absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-suave" />
+            <input
+              name="busca"
+              type="search"
+              autoFocus
+              placeholder="Buscar camisas, relógios, perfumes..."
+              className="w-full rounded-full border border-borda bg-superficie py-3 pl-12 pr-4 text-base text-texto placeholder:text-suave/70 focus:border-ouro focus:outline-none"
+            />
+          </label>
+        </form>
+      )}
+
+      {menuAberto && (
+        <nav className="border-t border-borda bg-fundo lg:hidden" aria-label="Menu">
+          <ul className="mx-auto max-w-7xl px-4 py-2">
+            {links.map((l) => (
+              <li key={l.href}>
+                <Link
+                  href={l.href}
+                  onClick={() => setMenuAberto(false)}
+                  className={`block border-b border-borda/60 py-3.5 text-base ${
+                    pathname === l.href ? 'text-ouro' : 'text-texto'
+                  }`}
+                >
+                  {l.label}
+                </Link>
+              </li>
             ))}
-            <div className="border-t border-gray-200 pt-4 space-y-4">
-              <Link
-                href="/conta"
-                className="block text-sm font-medium text-gray-700 hover:text-black transition-colors py-2"
-                onClick={() => setIsMenuOpen(false)}
-              >
-                Minha Conta
-              </Link>
-              <Link
-                href="/favoritos"
-                className="block text-sm font-medium text-gray-700 hover:text-black transition-colors py-2"
-                onClick={() => setIsMenuOpen(false)}
-              >
-                Favoritos
-              </Link>
-            </div>
-          </nav>
-        </div>
+          </ul>
+        </nav>
       )}
     </header>
   );

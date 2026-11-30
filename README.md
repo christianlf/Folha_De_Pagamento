@@ -1,421 +1,125 @@
-# 🛍️ FashionStore - E-commerce Premium de Moda
+# Freitas Imports — Loja virtual
 
-Uma loja virtual completa e profissional de moda, desenvolvida com as tecnologias mais modernas para proporcionar uma experiência premium de compra online.
+Loja online da Freitas Imports (moda masculina, relógios e perfumes), com painel administrativo para o lojista cuidar de produtos, promoções, categorias e banners sem precisar de programador.
 
-![Next.js](https://img.shields.io/badge/Next.js-16-black)
-![React](https://img.shields.io/badge/React-19-blue)
-![TypeScript](https://img.shields.io/badge/TypeScript-5-blue)
-![Tailwind CSS](https://img.shields.io/badge/Tailwind-3-cyan)
-![Prisma](https://img.shields.io/badge/Prisma-Latest-green)
+**Tecnologias:** Next.js 16 · React 19 · TypeScript · Tailwind CSS 4 · Supabase (banco, login e fotos) · Vercel (hospedagem)
 
-## 🎯 Visão Geral
+## Páginas
 
-FashionStore é uma aplicação completa de e-commerce focada em moda, com design moderno, elegante e profissional. A plataforma oferece uma experiência de compra intuitiva e otimizada para conversão de vendas.
+| Endereço | O que é |
+|---|---|
+| `/` | Página inicial: carrossel de banners, destaques, promoções e novidades |
+| `/produtos` | Catálogo com categorias, busca, promoções e ordenação |
+| `/produto/[nome]` | Página do produto: fotos, tamanhos, cores, estoque, sacola e WhatsApp |
+| `/carrinho` | Sacola |
+| `/checkout` | Dados do cliente, entrega (frete por CEP ou retirada), cupom e forma de pagamento |
+| `/pedido/[código]` | Acompanhamento do pedido pelo cliente (link único e secreto) |
+| `/trocas`, `/privacidade`, `/sobre` | Política de trocas (CDC), privacidade (LGPD) e contato |
+| `/links` | Página para o link da bio do Instagram |
+| `/admin` | Painel administrativo (exige login) |
 
-## ✨ Funcionalidades Implementadas
+## Painel administrativo (`/admin`)
 
-### 🏠 Frontend
+- **Visão geral:** números da loja e lista do que precisa de atenção (esgotados, estoque baixo, promoções acabando)
+- **Produtos:** cadastro com fotos (diminuídas automaticamente), preço, promoção com data de fim, tamanhos/cores/estoque, destaque, prioridade, pausar vendas
+- **Categorias:** criar, renomear, ordenar, esconder, excluir
+- **Banners:** carrossel da página inicial, com agendamento e banner de produto (some sozinho se o produto esgotar)
+- **Pedidos:** lista por status, detalhe, marcar como pago (só pedidos do WhatsApp), enviado com rastreio, entregue e cancelar (devolve o estoque)
+- **Cupons:** desconto em % ou R$, compra mínima, limite de usos e validade
 
-#### Página Inicial
-- ✅ Hero banner com imagens de alta qualidade
-- ✅ Seções de produtos em destaque
-- ✅ Vitrine de tendências
-- ✅ Novidades
-- ✅ Banner promocional
-- ✅ Newsletter
-- ✅ Features (frete, segurança, trocas)
-- ✅ Design responsivo completo
+## Rodar no computador
 
-#### Navegação
-- ✅ Header premium com logo e menu
-- ✅ Busca de produtos
-- ✅ Ícones de usuário, favoritos e carrinho
-- ✅ Menu mobile responsivo
-- ✅ Contador de itens no carrinho
-
-#### Componentes
-- ✅ ProductCard premium com:
-  - Imagens com hover e zoom
-  - Badges (Novo, Desconto)
-  - Botão de favorito
-  - Quick add ao carrinho
-  - Avaliações em estrelas
-  - Mostruário de cores disponíveis
-  - Preços com desconto
-
-### 🛒 Sistema de Carrinho
-- ✅ Context API para gerenciamento global
-- ✅ Persistência no localStorage
-- ✅ Adicionar/remover produtos
-- ✅ Atualizar quantidades
-- ✅ Contador total de itens
-- ✅ Cálculo automático de subtotal
-
-### 🗄️ Banco de Dados
-- ✅ Schema Prisma completo com:
-  - Usuários e autenticação
-  - Produtos com variantes (tamanho/cor)
-  - Categorias
-  - Pedidos completos
-  - Avaliações
-  - Favoritos
-  - Tendências
-  - Cupons de desconto
-  - Newsletter
-  - Logs de pedidos
-
-### 🎨 Design
-- ✅ Interface moderna e minimalista
-- ✅ Tipografia profissional
-- ✅ Espaçamento consistente
-- ✅ Animações suaves
-- ✅ Totalmente responsivo (mobile, tablet, desktop)
-- ✅ Acessibilidade básica
-
-## 🚧 Funcionalidades a Implementar
-
-### Páginas
-- [ ] Catálogo completo com filtros avançados
-- [ ] Página detalhada do produto
-- [ ] Página do carrinho
-- [ ] Checkout (3-4 etapas)
-- [ ] Página de sucesso pós-compra
-- [ ] Área do cliente (Minha Conta)
-- [ ] Favoritos
-- [ ] Rastreamento de pedidos
-- [ ] Páginas institucionais (Sobre, Contato, FAQ, etc.)
-
-### Sistema de Produtos
-- [ ] API routes para produtos
-- [ ] Filtros por categoria, tamanho, cor, preço
-- [ ] Ordenação (relevância, preço, novidade)
-- [ ] Paginação
-- [ ] Busca com autocomplete
-- [ ] Guia de tamanhos
-- [ ] Consulta de frete por CEP
-
-### Autenticação
-- [ ] Sistema de login/registro
-- [ ] Next Auth configurado
-- [ ] Recuperação de senha
-- [ ] Verificação de email
-- [ ] Autenticação social (Google, Facebook)
-
-### Checkout e Pagamentos
-- [ ] Integração com Stripe/Mercado Pago
-- [ ] Processamento de cartão de crédito
-- [ ] Suporte a PIX
-- [ ] Webhooks para confirmação
-- [ ] Geração automática de pedidos
-- [ ] Sistema de cupons funcionais
-- [ ] Cálculo de frete real
-
-### Área do Cliente
-- [ ] Dashboard de pedidos
-- [ ] Histórico de compras
-- [ ] Gerenciamento de endereços
-- [ ] Gerenciamento de favoritos
-- [ ] Atualização de dados pessoais
-- [ ] Avaliações de produtos
-
-### Painel Administrativo
-- [ ] Dashboard com métricas
-- [ ] Gerenciamento de produtos (CRUD completo)
-- [ ] Upload de imagens
-- [ ] Gerenciamento de variantes
-- [ ] Controle de estoque
-- [ ] Gerenciamento de pedidos
-- [ ] Atualização de status
-- [ ] Códigos de rastreamento
-- [ ] Gerenciamento de clientes
-- [ ] Sistema de cupons
-- [ ] Criação de tendências/coleções
-- [ ] Relatórios e gráficos
-
-### Avaliações
-- [ ] Sistema de avaliações completo
-- [ ] Apenas clientes que compraram podem avaliar
-- [ ] Moderação de comentários
-- [ ] Média de avaliações
-
-### SEO e Performance
-- [ ] Metadata dinâmica por página
-- [ ] URLs amigáveis
-- [ ] Sitemap XML
-- [ ] Robots.txt
-- [ ] Open Graph tags
-- [ ] Dados estruturados (JSON-LD)
-- [ ] Otimização de imagens
-- [ ] Lazy loading
-
-### Segurança
-- [ ] Validação de dados no backend
-- [ ] Proteção CSRF
-- [ ] Rate limiting
-- [ ] Sanitização de inputs
-- [ ] Hashing de senhas com bcrypt
-- [ ] Variáveis de ambiente protegidas
-- [ ] HTTPS obrigatório em produção
-
-## 🛠️ Tecnologias Utilizadas
-
-### Frontend
-- **Next.js 16** - Framework React com App Router
-- **React 19** - Biblioteca UI
-- **TypeScript** - Tipagem estática
-- **Tailwind CSS** - Framework CSS utility-first
-- **Lucide React** - Biblioteca de ícones moderna
-
-### Backend
-- **Next.js API Routes** - Endpoints serverless
-- **Prisma** - ORM para banco de dados
-- **PostgreSQL** - Banco de dados relacional
-- **Next Auth** - Autenticação
-
-### Pagamentos
-- **Stripe** - Gateway de pagamento internacional
-- Ou **Mercado Pago** - Gateway brasileiro
-
-### Outros
-- **date-fns** - Manipulação de datas
-- **zod** - Validação de schemas
-- **react-hook-form** - Gerenciamento de formulários
-- **clsx** - Utilitário para classes CSS
-
-## 📦 Estrutura do Projeto
-
-```
-fashion-store/
-├── app/                      # Páginas Next.js (App Router)
-│   ├── layout.tsx           # Layout raiz
-│   └── page.tsx             # Página inicial
-├── components/              # Componentes React
-│   ├── Header.tsx           # Cabeçalho premium
-│   ├── Footer.tsx           # Rodapé
-│   └── ProductCard.tsx      # Card de produto
-├── context/                 # Contextos React
-│   └── CartContext.tsx      # Gerenciamento do carrinho
-├── lib/                     # Bibliotecas e utilidades
-│   ├── utils.ts             # Funções utilitárias
-│   └── mock-data.ts         # Dados de exemplo
-├── prisma/                  # Configuração Prisma
-│   └── schema.prisma        # Schema do banco de dados
-├── types/                   # Definições TypeScript
-│   └── index.ts             # Interfaces principais
-└── public/                  # Arquivos estáticos
-```
-
-## 🚀 Como Executar
-
-### Pré-requisitos
-
-- Node.js 18+ instalado
-- PostgreSQL instalado e rodando
-- npm ou yarn
-
-### Instalação
-
-1. Navegue até a pasta do projeto:
-
-```bash
-cd fashion-store
-```
-
-2. Instale as dependências:
+Precisa do Node.js 22.6 ou mais novo (os testes usam o executor nativo do Node).
 
 ```bash
 npm install
-```
-
-3. Configure as variáveis de ambiente:
-
-```bash
-cp .env.example .env.local
-```
-
-Edite o arquivo `.env.local` com suas configurações:
-
-```env
-DATABASE_URL="postgresql://usuario:senha@localhost:5432/fashion_store"
-NEXTAUTH_SECRET="sua-chave-secreta-segura"
-NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY="pk_test_sua_chave"
-STRIPE_SECRET_KEY="sk_test_sua_chave"
-```
-
-4. Inicialize o banco de dados:
-
-```bash
-npx prisma generate
-npx prisma db push
-```
-
-5. (Opcional) Popule o banco com dados de exemplo:
-
-```bash
-npx prisma db seed
-```
-
-### Executar em Desenvolvimento
-
-```bash
+cp .env.example .env.local   # e preencha as chaves do Supabase
 npm run dev
 ```
 
-Acesse [http://localhost:3000](http://localhost:3000)
+Abra http://localhost:3000.
 
-### Build para Produção
+Antes de publicar, rode `npm run verificar` (tipos, lint, testes e build). Só os testes: `npm test`.
 
-```bash
-npm run build
-npm start
+## Banco de dados (Supabase)
+
+**Existe um único arquivo do banco: `supabase/schema.sql`.**
+
+- Para criar ou **atualizar** o banco: Supabase → SQL Editor → New query → cole o arquivo **inteiro** → Run.
+- Pode rodar quantas vezes quiser. Ele só cria o que falta e **nunca apaga dados**.
+- Se o painel mostrar **"Banco de dados desatualizado"**, é só rodar esse arquivo de novo.
+- `supabase/seed.sql` cria categorias e produtos de exemplo (use só num banco novo, para testes).
+
+Para programadores: toda mudança de banco entra no `schema.sql` (nunca em arquivo separado). Ao mudar, aumente o número em `versao_banco()` no fim do arquivo e o `VERSAO_BANCO` em `lib/versao-banco.ts`.
+
+### Criar um administrador
+
+1. Supabase → Authentication → Users → Add user → Create new user (marque "Auto Confirm User").
+2. SQL Editor, trocando o e-mail:
+
+```sql
+insert into public.admins (user_id, email)
+select id, email from auth.users where email = 'email-do-admin@exemplo.com';
 ```
 
-## 🎨 Design e UX
+Deixe desligado em Authentication → Sign In / Providers → "Allow new users to sign up".
 
-### Princípios de Design
+## Publicar (Vercel)
 
-- **Minimalismo**: Design limpo com foco no produto
-- **Hierarquia Visual**: Elementos importantes destacados
-- **Espaço em Branco**: Respiração entre elementos
-- **Consistência**: Padrões visuais mantidos em toda a aplicação
-- **Responsividade**: Adaptação perfeita a todos os dispositivos
+1. Em Settings → Environment Variables, cadastre as variáveis do `.env.example`: as duas públicas do Supabase, `SUPABASE_SECRET_KEY`, `MP_ACCESS_TOKEN`, `MP_WEBHOOK_SECRET` e `NEXT_PUBLIC_SITE_URL`. As secretas ficam **só** ali e no `.env.local`.
+2. **Plano:** o Hobby (grátis) da Vercel não permite uso comercial. Antes da primeira venda, passe para o Pro.
+3. Em Settings → Functions, escolha a região **São Paulo (gru1)**, perto do banco, para o site responder mais rápido.
+4. Cada `git push` na branch `main` publica sozinho.
 
-### Paleta de Cores
+## Onde mudar as coisas
 
-- **Principal**: Preto (#000000)
-- **Secundária**: Branco (#FFFFFF)
-- **Acentos**: Cinza (#808080)
-- **Erro**: Vermelho (#DC2626)
-- **Sucesso**: Verde (#16A34A)
+| O quê | Onde |
+|---|---|
+| WhatsApp, Instagram, endereço, horário, CNPJ, e-mail | `lib/loja.ts` (`LOJA`) |
+| Valores de frete e frete grátis | `lib/loja.ts` (`FRETE`) |
+| Cores e fontes | `app/globals.css` (bloco `@theme`) e `app/layout.tsx` |
+| Logo | `public/logo.png` e `app/icon.png` |
+| Estrutura do banco | `supabase/schema.sql` |
 
-### Tipografia
+## Organização do código
 
-- **Fonte**: Inter (Google Fonts)
-- **Pesos**: 400 (Regular), 500 (Medium), 600 (Semibold), 700 (Bold)
+```
+app/                 páginas (cada pasta é um endereço do site)
+  admin/             painel administrativo
+  links/             página da bio do Instagram
+components/          partes reaproveitadas (cabeçalho, cartão de produto, carrossel...)
+  admin/             formulários do painel
+context/             sacola de compras
+lib/                 acesso ao banco, regras e configurações da loja
+  catalogo.ts        leitura pública de produtos, categorias e banners
+  admin.ts           checagem de administrador e da versão do banco
+  pedido/regras.ts   preço, frete, cupom e totais (com testes)
+  pagamento/         Mercado Pago e validação da assinatura do webhook
+  supabase/          conexão com o Supabase (admin.ts = chave secreta, só servidor)
+tests/               testes automáticos (npm test) e testes do banco (tests/banco)
+supabase/            estrutura do banco (schema.sql) e dados de exemplo
+proxy.ts             protege o /admin (só entra quem está logado)
+```
 
-## 💳 Integração de Pagamentos
+## Segurança
 
-### Stripe
+- Regras de segurança (RLS) no banco: qualquer visitante só **lê** o que está ativo; só administradores alteram.
+- Toda ação do painel confere no servidor se quem pediu é administrador.
+- Os dados de cartão nunca passam pelo site: o pagamento acontece no Checkout Pro do Mercado Pago.
+- O navegador só envia "quais produtos e quantos". Preço, frete, cupom e total são recalculados no servidor com os dados do banco.
+- Pedidos só são criados pelo servidor (chave secreta); visitantes não leem nem gravam pedidos.
+- Pedido online só vira **pago** pela notificação do Mercado Pago com assinatura válida, depois de consultar o pagamento na API dele. Notificações repetidas são ignoradas (`payment_events`) e a função do banco é idempotente.
+- Estoque é reservado numa transação com trava de linha (duas pessoas não levam a última peça). Pedidos online sem pagamento em 24h e pedidos do WhatsApp sem confirmação em 48h são cancelados, e o estoque e o uso do cupom voltam.
+- Limite de tentativas por IP, guardado no banco: 5 pedidos e 10 consultas de cupom a cada 10 minutos. Máximo de 2 pedidos do WhatsApp em aberto por telefone.
+- Cabeçalhos de segurança com CSP e HSTS. `.env.local` não vai para o GitHub.
 
-Para configurar o Stripe:
+## Pagamento online (Mercado Pago)
 
-1. Crie uma conta em [stripe.com](https://stripe.com)
-2. Obtenha suas chaves de API (test e live)
-3. Configure no `.env.local`
-4. Implemente os webhooks para confirmação
+1. Crie a conta do lojista e uma aplicação em mercadopago.com.br/developers → Suas integrações (produto: Checkout Pro).
+2. Copie o **Access Token** (primeiro o de teste) para `MP_ACCESS_TOKEN`.
+3. Em Webhooks, cadastre `https://SEU-DOMINIO/api/webhooks/mercadopago`, marque o evento **Pagamentos** e copie a **assinatura secreta** para `MP_WEBHOOK_SECRET`.
+4. Teste com usuários e cartões de teste do Mercado Pago (aprovado, recusado e Pix). Depois troque para as credenciais de produção.
 
-### Mercado Pago (Alternativa)
+## Aviso de pedido novo (e-mail)
 
-Para o mercado brasileiro:
-
-1. Crie uma conta em [mercadopago.com.br](https://mercadopago.com.br)
-2. Obtenha suas credenciais
-3. Configure no `.env.local`
-4. Implemente notificações IPN
-
-## 📊 Banco de Dados
-
-### Estrutura Principal
-
-- **users**: Usuários e administradores
-- **products**: Produtos com informações básicas
-- **product_variants**: Variantes (tamanho/cor/estoque)
-- **product_images**: Múltiplas imagens por produto
-- **categories**: Categorias de produtos
-- **orders**: Pedidos dos clientes
-- **order_items**: Itens dos pedidos
-- **reviews**: Avaliações de produtos
-- **favorites**: Lista de desejos
-- **trends**: Coleções/tendências
-- **coupons**: Cupons de desconto
-
-## 🔐 Segurança
-
-### Implementado
-- Senhas com hash (bcrypt)
-- Validação de tipos (TypeScript)
-- Sanitização de dados (Prisma)
-
-### A Implementar
-- HTTPS obrigatório
-- CSRF protection
-- Rate limiting
-- XSS protection
-- SQL Injection protection (Prisma já protege)
-- Auditoria de logs
-- 2FA (autenticação em dois fatores)
-
-## 📱 Responsividade
-
-A aplicação é totalmente responsiva e otimizada para:
-
-- **Mobile**: 320px - 767px
-- **Tablet**: 768px - 1023px
-- **Desktop**: 1024px+
-
-## 🎯 Conversão e UX
-
-### Otimizações Implementadas
-
-- Botões de ação destacados
-- Quick add ao carrinho
-- Imagens de alta qualidade
-- Badges informativos (Novo, Desconto)
-- Avaliações visíveis
-- Frete grátis destacado
-
-### A Implementar
-
-- Trust signals (selos de segurança)
-- Urgência (estoque limitado)
-- Prova social (vendas recentes)
-- Abandono de carrinho (email)
-- Remarketing
-
-## 📈 Próximos Passos
-
-### Prioridade Alta
-1. Implementar catálogo com filtros
-2. Criar página detalhada do produto
-3. Desenvolver checkout completo
-4. Integrar gateway de pagamento
-5. Criar painel administrativo básico
-
-### Prioridade Média
-6. Sistema de autenticação
-7. Área do cliente
-8. Avaliações de produtos
-9. Sistema de favoritos
-10. Rastreamento de pedidos
-
-### Prioridade Baixa
-11. Relatórios avançados
-12. Sistema de cupons
-13. Email marketing
-14. Blog/conteúdo
-15. Modo escuro
-
-## 📝 Licença
-
-Este projeto foi desenvolvido como demonstração de e-commerce moderno.
-
-## 🤝 Contribuindo
-
-Para contribuir com o projeto:
-
-1. Fork o repositório
-2. Crie uma branch para sua feature
-3. Commit suas mudanças
-4. Push para a branch
-5. Abra um Pull Request
-
-## 📧 Suporte
-
-Para dúvidas ou suporte:
-- Email: contato@fashionstore.com
-- Issues: GitHub Issues
-
----
-
-**Desenvolvido com ❤️ usando Next.js, React e TypeScript**
-
+O dono recebe um e-mail quando entra um pedido pelo WhatsApp e quando um pedido online é pago (ou fica em análise). Crie uma conta grátis em resend.com, gere uma API Key e cadastre `RESEND_API_KEY` e `AVISO_EMAIL` (e-mail do dono). Sem domínio verificado no Resend, o envio só funciona para o e-mail da própria conta Resend; depois de verificar o domínio, preencha `AVISO_REMETENTE`.

@@ -1,40 +1,47 @@
-import type { Metadata } from 'next';
-import { Inter } from 'next/font/google';
+import type { Metadata, Viewport } from 'next';
+import { Inter, Oswald } from 'next/font/google';
 import './globals.css';
 import Header from '@/components/Header';
 import Footer from '@/components/Footer';
+import SiteChrome from '@/components/SiteChrome';
 import { CartProvider } from '@/context/CartContext';
+import { getCategorias } from '@/lib/catalogo';
+import { LOJA } from '@/lib/loja';
+import { siteUrl } from '@/lib/site';
 
-const inter = Inter({ subsets: ['latin'] });
+const inter = Inter({ subsets: ['latin'], variable: '--font-inter', display: 'swap' });
+const oswald = Oswald({ subsets: ['latin'], weight: ['400', '500'], variable: '--font-oswald', display: 'swap' });
 
 export const metadata: Metadata = {
-  title: 'Freitas Imports - Moda Online',
-  description: 'Loja de moda online com as últimas tendências em roupas, calçados e acessórios. Frete grátis e parcele sem juros.',
-  keywords: ['moda', 'roupas', 'calçados', 'acessórios', 'tendências', 'fashion', 'imports'],
-  authors: [{ name: 'Freitas Imports' }],
+  metadataBase: new URL(siteUrl()),
+  title: { default: `${LOJA.nome} — Moda masculina, relógios e perfumes`, template: `%s | ${LOJA.nome}` },
+  description: `${LOJA.nome}: ${LOJA.slogan}.`,
   openGraph: {
-    title: 'Freitas Imports - Moda Online',
-    description: 'As últimas tendências em moda com os melhores preços',
+    title: LOJA.nome,
+    description: LOJA.slogan,
     type: 'website',
     locale: 'pt_BR',
+    images: ['/logo.png'],
   },
 };
 
-export default function RootLayout({
-  children,
-}: Readonly<{
-  children: React.ReactNode;
-}>) {
+export const viewport: Viewport = { themeColor: '#0b0a08' };
+
+export default async function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
+  const categorias = (await getCategorias()).map((c) => ({ name: c.name, slug: c.slug }));
+
   return (
-    <html lang="pt-BR">
-      <body className={inter.className}>
+    <html lang="pt-BR" className={`${inter.variable} ${oswald.variable}`}>
+      <body>
         <CartProvider>
-          <div className="flex flex-col min-h-screen">
-            <Header />
-            <main className="flex-grow">
-              {children}
-            </main>
-            <Footer />
+          <div className="flex min-h-screen flex-col">
+            <SiteChrome>
+              <Header categorias={categorias} />
+            </SiteChrome>
+            <main className="flex-grow">{children}</main>
+            <SiteChrome>
+              <Footer categorias={categorias} />
+            </SiteChrome>
           </div>
         </CartProvider>
       </body>

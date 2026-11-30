@@ -1,227 +1,146 @@
 import Link from 'next/link';
 import Image from 'next/image';
-import { ArrowRight, Truck, Shield, Repeat } from 'lucide-react';
 import ProductCard from '@/components/ProductCard';
-import { products, trends } from '@/lib/mock-data';
+import Carrossel from '@/components/Carrossel';
+import { IconeSeta, IconeWhatsapp } from '@/components/icones';
+import { getBanners, getCategorias, getProdutos } from '@/lib/catalogo';
+import { LOJA, whatsappLink } from '@/lib/loja';
+import type { Product } from '@/types';
 
-export default function Home() {
-  const featuredProducts = products.filter((p) => p.isFeatured).slice(0, 4);
-  const newProducts = products.filter((p) => p.isNew).slice(0, 4);
-  const trendingProducts = products.filter((p) => p.isTrending).slice(0, 4);
+// A página fica em cache e é atualizada a cada 60 segundos
+// (e na hora, quando algo for salvo no painel).
+export const revalidate = 60;
+
+export default async function Home() {
+  const [banners, categorias, destaques, promocoes, novidades] = await Promise.all([
+    getBanners(),
+    getCategorias(),
+    getProdutos({ destaques: true, limite: 8 }), // ordenados pela prioridade
+    getProdutos({ promocao: true, limite: 4 }),
+    getProdutos({ ordem: 'recentes', limite: 8 }),
+  ]);
+
+  const vazio = destaques.length === 0 && novidades.length === 0;
 
   return (
-    <div className="min-h-screen">
-      {/* Hero Section */}
-      <section className="relative h-[600px] md:h-[700px] bg-gray-900">
+    <>
+      {/* Carrossel grande com os banners do painel; sem banners, mostra a logo */}
+      {banners.length > 0 ? <Carrossel banners={banners} /> : <HeroMarca />}
+
+      {categorias.length > 0 && (
+        <section className="mx-auto max-w-7xl px-4 pt-14">
+          <div className="sem-barra -mx-4 flex gap-3 overflow-x-auto px-4">
+            {categorias.map((c) => (
+              <Link
+                key={c.id}
+                href={`/produtos?categoria=${c.slug}`}
+                className="flex-none rounded-full border border-borda bg-superficie px-5 py-2.5 text-sm text-texto transition-colors hover:border-ouro hover:text-ouro"
+              >
+                {c.name}
+              </Link>
+            ))}
+          </div>
+        </section>
+      )}
+
+      {vazio ? (
+        <section className="mx-auto max-w-7xl px-4 py-24 text-center">
+          <p className="font-display text-2xl text-ouro">Em breve, novidades por aqui</p>
+          <p className="mt-2 text-suave">Enquanto isso, fale com a gente pelo WhatsApp.</p>
+        </section>
+      ) : (
+        <>
+          <Vitrine titulo="Destaques" produtos={destaques.length ? destaques : novidades} link="/produtos" prioridade />
+          {promocoes.length > 0 && <Vitrine titulo="Promoções" produtos={promocoes} link="/produtos?promocao=1" />}
+          {destaques.length > 0 && <Vitrine titulo="Novidades" produtos={novidades} link="/produtos?ordem=recentes" />}
+        </>
+      )}
+
+      <section className="mx-auto max-w-7xl px-4 pt-20">
+        <div className="flex flex-col items-start justify-between gap-6 rounded-2xl border border-borda bg-gradient-to-br from-elevado to-superficie p-8 md:flex-row md:items-center md:p-10">
+          <div>
+            <h2 className="font-display text-2xl text-texto md:text-3xl">Atendimento pelo WhatsApp</h2>
+            <p className="mt-2 max-w-lg text-suave">
+              Tire dúvidas sobre tamanhos, disponibilidade e formas de pagamento direto com a loja.
+            </p>
+          </div>
+          <a
+            href={whatsappLink(LOJA.mensagem)}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="botao-ouro inline-flex items-center gap-2 rounded-full px-7 py-3.5 font-medium"
+          >
+            <IconeWhatsapp />
+            Falar com a loja
+          </a>
+        </div>
+      </section>
+    </>
+  );
+}
+
+function HeroMarca() {
+  return (
+    <section className="relative overflow-hidden border-b border-borda">
+      <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(60%_80%_at_50%_0%,#2a2113_0%,transparent_70%)]" />
+      <div className="relative mx-auto flex max-w-7xl flex-col items-center px-4 py-16 text-center md:py-24">
         <Image
-          src="https://images.unsplash.com/photo-1469334031218-e382a71b716b?w=1920"
-          alt="Nova Coleção"
-          fill
-          className="object-cover opacity-70"
+          src="/logo.png"
+          alt="Freitas Imports"
+          width={220}
+          height={220}
           priority
-          sizes="100vw"
+          className="h-40 w-40 md:h-56 md:w-56"
         />
-        <div className="absolute inset-0 flex items-center justify-center text-center">
-          <div className="max-w-3xl px-4">
-            <h1 className="text-5xl md:text-7xl font-bold text-white mb-6 tracking-tight">
-              NEW COLLECTION
-            </h1>
-            <p className="text-xl md:text-2xl text-white/90 mb-8">
-              As tendências que definem a temporada
-            </p>
-            <div className="flex flex-col sm:flex-row gap-4 justify-center">
-              <Link
-                href="/produtos"
-                className="bg-white text-black px-8 py-4 rounded-full font-semibold hover:bg-gray-100 transition-colors inline-flex items-center justify-center space-x-2"
-              >
-                <span>Comprar Agora</span>
-                <ArrowRight size={20} />
-              </Link>
-              <Link
-                href="/produtos?categoria=novidades"
-                className="border-2 border-white text-white px-8 py-4 rounded-full font-semibold hover:bg-white hover:text-black transition-colors"
-              >
-                Ver Coleção
-              </Link>
-            </div>
-          </div>
+        <h1 className="mt-8 max-w-2xl font-display text-3xl leading-tight text-texto md:text-5xl">
+          Estilo masculino com <span className="texto-ouro">padrão importado</span>
+        </h1>
+        <p className="mt-4 max-w-xl text-suave md:text-lg">{LOJA.slogan}</p>
+        <div className="mt-8 flex flex-col gap-3 sm:flex-row">
+          <Link
+            href="/produtos"
+            className="botao-ouro inline-flex items-center justify-center gap-2 rounded-full px-8 py-3.5 font-medium"
+          >
+            Ver produtos <IconeSeta />
+          </Link>
+          <a
+            href={whatsappLink(LOJA.mensagem)}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex items-center justify-center gap-2 rounded-full border border-borda px-8 py-3.5 text-texto transition-colors hover:border-ouro hover:text-ouro"
+          >
+            <IconeWhatsapp /> WhatsApp
+          </a>
         </div>
-      </section>
+      </div>
+    </section>
+  );
+}
 
-      {/* Features */}
-      <section className="py-12 border-b border-gray-200">
-        <div className="container mx-auto px-4">
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
-            <div className="text-center">
-              <div className="inline-flex items-center justify-center w-12 h-12 bg-gray-100 rounded-full mb-4">
-                <Truck size={24} />
-              </div>
-              <h3 className="font-semibold mb-2">Frete Grátis</h3>
-              <p className="text-sm text-gray-600">
-                Em compras acima de R$ 299
-              </p>
-            </div>
-            <div className="text-center">
-              <div className="inline-flex items-center justify-center w-12 h-12 bg-gray-100 rounded-full mb-4">
-                <Shield size={24} />
-              </div>
-              <h3 className="font-semibold mb-2">Compra Segura</h3>
-              <p className="text-sm text-gray-600">
-                Pagamento 100% protegido
-              </p>
-            </div>
-            <div className="text-center">
-              <div className="inline-flex items-center justify-center w-12 h-12 bg-gray-100 rounded-full mb-4">
-                <Repeat size={24} />
-              </div>
-              <h3 className="font-semibold mb-2">Troca Fácil</h3>
-              <p className="text-sm text-gray-600">
-                Primeira troca grátis
-              </p>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* Featured Products */}
-      <section className="py-16">
-        <div className="container mx-auto px-4">
-          <div className="text-center mb-12">
-            <h2 className="text-4xl font-bold mb-4">Destaques da Temporada</h2>
-            <p className="text-gray-600 max-w-2xl mx-auto">
-              Peças selecionadas especialmente para você estar sempre na moda
-            </p>
-          </div>
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-4 md:gap-6">
-            {featuredProducts.map((product) => (
-              <ProductCard key={product.id} product={product} />
-            ))}
-          </div>
-        </div>
-      </section>
-
-      {/* Trending Categories */}
-      <section className="py-16 bg-gray-50">
-        <div className="container mx-auto px-4">
-          <div className="text-center mb-12">
-            <h2 className="text-4xl font-bold mb-4">Tendências</h2>
-            <p className="text-gray-600">Descubra os estilos que estão em alta</p>
-          </div>
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-            {trends.slice(0, 3).map((trend) => (
-              <Link
-                key={trend.id}
-                href={`/tendencias/${trend.slug}`}
-                className="group relative h-96 rounded-lg overflow-hidden"
-              >
-                <Image
-                  src={trend.image || ''}
-                  alt={trend.name}
-                  fill
-                  className="object-cover group-hover:scale-105 transition-transform duration-500"
-                  sizes="(max-width: 768px) 100vw, 33vw"
-                />
-                <div className="absolute inset-0 bg-gradient-to-t from-black/70 to-transparent flex items-end">
-                  <div className="p-6 text-white">
-                    <h3 className="text-2xl font-bold mb-2">{trend.name}</h3>
-                    <p className="text-sm opacity-90 mb-4">{trend.description}</p>
-                    <span className="inline-flex items-center space-x-2 text-sm font-medium">
-                      <span>Explorar</span>
-                      <ArrowRight size={16} />
-                    </span>
-                  </div>
-                </div>
-              </Link>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      {/* New Arrivals */}
-      <section className="py-16">
-        <div className="container mx-auto px-4">
-          <div className="flex justify-between items-center mb-12">
-            <div>
-              <h2 className="text-4xl font-bold mb-2">Novidades</h2>
-              <p className="text-gray-600">Recém chegados na loja</p>
-            </div>
-            <Link
-              href="/produtos?categoria=novidades"
-              className="hidden md:inline-flex items-center space-x-2 font-medium hover:underline"
-            >
-              <span>Ver Todos</span>
-              <ArrowRight size={20} />
-            </Link>
-          </div>
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-4 md:gap-6">
-            {newProducts.map((product) => (
-              <ProductCard key={product.id} product={product} />
-            ))}
-          </div>
-          <div className="text-center mt-8 md:hidden">
-            <Link
-              href="/produtos?categoria=novidades"
-              className="inline-flex items-center space-x-2 font-medium hover:underline"
-            >
-              <span>Ver Todos</span>
-              <ArrowRight size={20} />
-            </Link>
-          </div>
-        </div>
-      </section>
-
-      {/* Banner CTA */}
-      <section className="relative h-96 bg-gray-900">
-        <Image
-          src="https://images.unsplash.com/photo-1483985988355-763728e1935b?w=1920"
-          alt="Promoção"
-          fill
-          className="object-cover opacity-60"
-          sizes="100vw"
-        />
-        <div className="absolute inset-0 flex items-center justify-center text-center">
-          <div className="max-w-2xl px-4">
-            <h2 className="text-4xl md:text-5xl font-bold text-white mb-4">
-              Até 50% OFF
-            </h2>
-            <p className="text-xl text-white/90 mb-8">
-              Em peças selecionadas da coleção anterior
-            </p>
-            <Link
-              href="/produtos?ofertas=true"
-              className="bg-white text-black px-8 py-4 rounded-full font-semibold hover:bg-gray-100 transition-colors inline-block"
-            >
-              Aproveitar Ofertas
-            </Link>
-          </div>
-        </div>
-      </section>
-
-      {/* Newsletter */}
-      <section className="py-16 bg-black text-white">
-        <div className="container mx-auto px-4 text-center">
-          <h2 className="text-3xl md:text-4xl font-bold mb-4">
-            Fique por Dentro
-          </h2>
-          <p className="text-white/80 mb-8 max-w-2xl mx-auto">
-            Inscreva-se na nossa newsletter e receba novidades, promoções exclusivas
-            e tendências direto no seu e-mail
-          </p>
-          <form className="max-w-md mx-auto flex gap-2">
-            <input
-              type="email"
-              placeholder="Seu melhor e-mail"
-              className="flex-1 px-6 py-3 rounded-full bg-white/10 border border-white/20 text-white placeholder-white/50 focus:outline-none focus:border-white transition-colors"
-            />
-            <button
-              type="submit"
-              className="bg-white text-black px-8 py-3 rounded-full font-semibold hover:bg-gray-100 transition-colors"
-            >
-              Inscrever
-            </button>
-          </form>
-        </div>
-      </section>
-    </div>
+function Vitrine({
+  titulo,
+  produtos,
+  link,
+  prioridade = false,
+}: {
+  titulo: string;
+  produtos: Product[];
+  link: string;
+  prioridade?: boolean;
+}) {
+  return (
+    <section className="mx-auto max-w-7xl px-4 pt-14">
+      <div className="mb-6 flex items-end justify-between">
+        <h2 className="font-display text-2xl tracking-wide text-texto md:text-3xl">{titulo}</h2>
+        <Link href={link} className="inline-flex items-center gap-1.5 text-sm text-ouro hover:text-ouro-claro">
+          Ver todos <IconeSeta />
+        </Link>
+      </div>
+      <div className="grid grid-cols-2 gap-x-4 gap-y-8 md:grid-cols-3 lg:grid-cols-4">
+        {produtos.map((p, i) => (
+          <ProductCard key={p.id} product={p} prioridade={prioridade && i < 4} />
+        ))}
+      </div>
+    </section>
   );
 }

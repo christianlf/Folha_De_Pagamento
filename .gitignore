@@ -39,3 +39,12 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# manter o arquivo de exemplo de variáveis no repositório
+!.env.example
+
+# ambiente Python local (não faz parte da loja)
+venv/
+.venv/
+__pycache__/
+*.pyc
