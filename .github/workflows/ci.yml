@@ -1,4 +1,4 @@
-# Roda a cada push e pull request: tipos, lint, testes e testes do banco.
+﻿# Roda a cada push e pull request: tipos, lint, testes e testes do banco.
 # Se algo falhar, o GitHub mostra um X vermelho no commit.
 name: CI
 
@@ -19,7 +19,7 @@ jobs:
         with:
           node-version: 22
           cache: npm
-      - run: npm ci
+      - run: npm install --no-audit --no-fund
       - name: Tipos (TypeScript)
         run: npm run typecheck
       - name: Lint
