@@ -26,7 +26,9 @@ export async function updateSession(request: NextRequest) {
     data: { user },
   } = await supabase.auth.getUser();
 
-  const isLogin = request.nextUrl.pathname.startsWith('/admin/login');
+  // Login e o link de redefinição de senha (que cria a sessão) abrem sem estar logado
+  const isLogin =
+    request.nextUrl.pathname.startsWith('/admin/login') || request.nextUrl.pathname.startsWith('/admin/redefinir-senha');
   if (!user && !isLogin) {
     const url = request.nextUrl.clone();
     url.pathname = '/admin/login';

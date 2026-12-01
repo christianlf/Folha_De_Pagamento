@@ -10,6 +10,7 @@ const MENU = [
   { href: '/admin/banners', label: 'Banners (carrossel)', pronto: true },
   { href: '/admin/pedidos', label: 'Pedidos', pronto: true },
   { href: '/admin/cupons', label: 'Cupons', pronto: true },
+  { href: '/admin/conta', label: 'Minha conta', pronto: true },
 ];
 
 // Menu lateral do painel, com o item da página atual destacado

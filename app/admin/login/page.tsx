@@ -5,6 +5,8 @@ const MENSAGENS: Record<string, string> = {
   campos: 'Preencha o e-mail e a senha.',
   credenciais: 'E-mail ou senha incorretos.',
   'sem-permissao': 'Esta conta não tem acesso ao painel.',
+  link: 'Este link de redefinição expirou ou já foi usado. Peça um novo ao suporte.',
+  configuracao: 'O site ainda não está configurado para redefinir senhas. Avise o suporte.',
 };
 
 export default async function LoginPage({ searchParams }: { searchParams: Promise<{ erro?: string }> }) {
