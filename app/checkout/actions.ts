@@ -1,6 +1,7 @@
 'use server';
 
 import { redirect } from 'next/navigation';
+import { after } from 'next/server';
 import { z } from 'zod';
 import { createAdminClient, temChaveSecreta } from '@/lib/supabase/admin';
 import { criarPreferencia, mpHabilitado } from '@/lib/pagamento/mercadopago';
@@ -102,37 +103,60 @@ export async function finalizarPedido(_anterior: EstadoCheckout, formData: FormD
 
   const supabase = createAdminClient();
 
-  // Pedido pelo WhatsApp reserva estoque sem pagar: no máximo 2 em aberto por telefone
-  if (d.metodo === 'whatsapp') {
-    const { count } = await supabase
-      .from('orders')
-      .select('id', { count: 'exact', head: true })
-      .eq('cliente_telefone', d.telefone)
-      .eq('metodo', 'whatsapp')
-      .eq('status', 'aguardando_pagamento');
-    if ((count ?? 0) >= 2) {
-      return {
-        erro: 'Você já tem pedidos aguardando confirmação no WhatsApp. Fale com a loja para concluir ou cancelar antes de fazer outro.',
-      };
-    }
-  }
-
-  // Libera o estoque de pedidos online abandonados antes de reservar de novo
-  await supabase.rpc('cancelar_pedidos_vencidos');
-
   // Junta quantidades da mesma variação
   const qtdPorVariante = new Map<string, number>();
   for (const i of d.itens) qtdPorVariante.set(i.variantId, (qtdPorVariante.get(i.variantId) ?? 0) + i.quantidade);
+  const codigoCupom = d.cupom ? d.cupom.toUpperCase() : '';
+  const buscarVariantes = () =>
+    supabase
+      .from('product_variants')
+      .select(
+        'id, size, color, stock, product:products ( id, name, price, compare_at_price, promo_ends_at, active, sales_paused )',
+      )
+      .in('id', [...qtdPorVariante.keys()]);
 
-  const { data: variantes, error: erroVar } = await supabase
-    .from('product_variants')
-    .select(
-      'id, size, color, stock, product:products ( id, name, price, compare_at_price, promo_ends_at, active, sales_paused )',
-    )
-    .in('id', [...qtdPorVariante.keys()]);
+  // As 4 consultas não dependem uma da outra: vão ao banco AO MESMO TEMPO
+  // (como as threads com start()/join() do trabalho de PPeD). Antes eram em
+  // fila, uma esperando a outra. A conferência final de estoque continua
+  // sendo feita dentro do banco, de forma atômica, pelo criar_pedido.
+  const [abertos, , resVariantes, resCupom] = await Promise.all([
+    // Pedido pelo WhatsApp reserva estoque sem pagar: no máximo 2 em aberto por telefone
+    d.metodo === 'whatsapp'
+      ? supabase
+          .from('orders')
+          .select('id', { count: 'exact', head: true })
+          .eq('cliente_telefone', d.telefone)
+          .eq('metodo', 'whatsapp')
+          .eq('status', 'aguardando_pagamento')
+      : null,
+    // Libera o estoque de pedidos online abandonados antes de reservar de novo
+    supabase.rpc('cancelar_pedidos_vencidos'),
+    buscarVariantes(),
+    codigoCupom
+      ? supabase
+          .from('coupons')
+          .select('code, tipo, valor, minimo, validade, limite_usos, usos, active')
+          .eq('code', codigoCupom)
+          .maybeSingle()
+      : null,
+  ]);
+
+  if (abertos && (abertos.count ?? 0) >= 2) {
+    return {
+      erro: 'Você já tem pedidos aguardando confirmação no WhatsApp. Fale com a loja para concluir ou cancelar antes de fazer outro.',
+    };
+  }
+  const { data: variantes, error: erroVar } = resVariantes;
   if (erroVar) return { erro: 'Não foi possível conferir os produtos. Tente de novo.' };
 
-  const linhas = (variantes ?? []) as unknown as VarianteBanco[];
+  let linhas = (variantes ?? []) as unknown as VarianteBanco[];
+  // Caso raro: o estoque foi lido no mesmo instante em que pedidos vencidos
+  // eram cancelados. Se faltar algo, lê de novo (agora o cancelamento já terminou).
+  const faltaEstoque = [...qtdPorVariante].some(([id, qtd]) => (linhas.find((l) => l.id === id)?.stock ?? 0) < qtd);
+  if (faltaEstoque) {
+    const { data: deNovo } = await buscarVariantes();
+    if (deNovo) linhas = deNovo as unknown as VarianteBanco[];
+  }
   const itens: {
     variant_id: string;
     product_id: string;
@@ -168,15 +192,8 @@ export async function finalizarPedido(_anterior: EstadoCheckout, formData: FormD
   const { subtotal } = calcularTotais(itens, 0, 0);
 
   let desconto = 0;
-  let codigoCupom = '';
-  if (d.cupom) {
-    codigoCupom = d.cupom.toUpperCase();
-    const { data: cupom } = await supabase
-      .from('coupons')
-      .select('code, tipo, valor, minimo, validade, limite_usos, usos, active')
-      .eq('code', codigoCupom)
-      .maybeSingle();
-    const r = aplicarCupom(cupom as Cupom | null, subtotal);
+  if (codigoCupom) {
+    const r = aplicarCupom((resCupom?.data ?? null) as Cupom | null, subtotal);
     if (!r.ok) return { erro: r.erro };
     desconto = r.desconto;
   }
@@ -221,14 +238,17 @@ export async function finalizarPedido(_anterior: EstadoCheckout, formData: FormD
   const pedido = (criado as { id: string; numero: number; token: string }[])[0];
 
   if (d.metodo === 'whatsapp') {
-    await avisarDono({
-      id: pedido.id,
-      numero: pedido.numero,
-      motivo: 'whatsapp',
-      cliente: d.nome,
-      total: totais.total,
-      itens: itens.map((i) => ({ nome: i.nome, quantidade: i.quantidade })),
-    });
+    // O e-mail para o dono sai DEPOIS da resposta: o cliente não espera por ele
+    after(() =>
+      avisarDono({
+        id: pedido.id,
+        numero: pedido.numero,
+        motivo: 'whatsapp',
+        cliente: d.nome,
+        total: totais.total,
+        itens: itens.map((i) => ({ nome: i.nome, quantidade: i.quantidade })),
+      }),
+    );
     redirect(`/pedido/${pedido.token}?novo=1`);
   }
 
@@ -267,15 +287,18 @@ export async function conferirCupom(codigo: string, subtotal: number): Promise<{
     .toUpperCase()
     .slice(0, 30);
   if (code.length < 3) return { erro: 'Digite o código do cupom.' };
-  // Contra quem tenta adivinhar códigos: 10 consultas a cada 10 minutos por IP
-  if (!(await dentroDoLimite('cupom', 10, 600))) {
-    return { erro: 'Muitas tentativas. Aguarde alguns minutos para testar outro cupom.' };
-  }
-  const { data } = await createAdminClient()
-    .from('coupons')
-    .select('code, tipo, valor, minimo, validade, limite_usos, usos, active')
-    .eq('code', code)
-    .maybeSingle();
+  // Contra quem tenta adivinhar códigos: 10 consultas a cada 10 minutos por IP.
+  // A contagem e a busca do cupom saem juntas; se passou do limite, a resposta
+  // do cupom é descartada sem ser usada.
+  const [permitido, { data }] = await Promise.all([
+    dentroDoLimite('cupom', 10, 600),
+    createAdminClient()
+      .from('coupons')
+      .select('code, tipo, valor, minimo, validade, limite_usos, usos, active')
+      .eq('code', code)
+      .maybeSingle(),
+  ]);
+  if (!permitido) return { erro: 'Muitas tentativas. Aguarde alguns minutos para testar outro cupom.' };
   const r = aplicarCupom(data as Cupom | null, Number(subtotal) || 0);
   return r.ok ? { desconto: r.desconto } : { erro: r.erro };
 }

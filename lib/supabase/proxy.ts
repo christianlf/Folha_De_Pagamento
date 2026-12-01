@@ -22,9 +22,11 @@ export async function updateSession(request: NextRequest) {
     },
   });
 
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  // getClaims confere a assinatura do login no próprio servidor (com a chave
+  // pública do Supabase), sem ir até o servidor de autenticação a cada página.
+  // A checagem completa (getUser + é admin?) continua em lib/admin.ts.
+  const { data } = await supabase.auth.getClaims();
+  const user = data?.claims?.sub ? data.claims : null;
 
   // Login e o link de redefinição de senha (que cria a sessão) abrem sem estar logado
   const isLogin =

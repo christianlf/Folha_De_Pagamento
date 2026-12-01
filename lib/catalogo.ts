@@ -7,8 +7,20 @@ import { precoAtual } from '@/lib/pedido/regras';
 // Leitura PÚBLICA do catálogo (vitrine). Não usa login nem cookies, por isso
 // as páginas podem ficar em cache e abrir rápido. Quem decide o que aparece
 // são as regras de segurança do banco: só produtos/categorias/banners ativos.
+//
+// Cache de dados: cada consulta ao Supabase fica guardada na Vercel por até
+// 60 s (etiqueta "catalogo"). Assim o cabeçalho (categorias), a busca e as
+// páginas de produto não vão ao banco a cada visita. Quando o dono altera algo
+// no painel, atualizarLoja() apaga essa etiqueta e a loja mostra na hora.
+export const TAG_CATALOGO = 'catalogo';
+const fetchComCache: typeof fetch = (input, init) =>
+  fetch(input, { ...init, next: { revalidate: 60, tags: [TAG_CATALOGO] } });
+
 const { url, key } = supabaseEnv();
-const supabase = createClient(url, key, { auth: { persistSession: false, autoRefreshToken: false } });
+const supabase = createClient(url, key, {
+  auth: { persistSession: false, autoRefreshToken: false },
+  global: { fetch: fetchComCache },
+});
 
 export interface Banner {
   id: string;
@@ -34,7 +46,7 @@ interface ProdutoRow {
   id: string;
   name: string;
   slug: string;
-  description: string;
+  description?: string;
   price: number | string;
   compare_at_price: number | string | null;
   promo_ends_at: string | null;
@@ -52,8 +64,9 @@ interface ProdutoRow {
 // schema.sql atualizado, a loja busca sem elas em vez de sumir com tudo.
 const CAMPOS_NOVOS = 'priority, sales_paused,';
 
-const camposProduto = (comNovos: boolean) => `
-  id, name, slug, description, price, compare_at_price, promo_ends_at,
+// Listas (cards) não usam a descrição: buscar sem ela deixa a resposta menor.
+const camposProduto = (comNovos: boolean, comDescricao = true) => `
+  id, name, slug, ${comDescricao ? 'description,' : ''} price, compare_at_price, promo_ends_at,
   is_featured, is_new, ${comNovos ? CAMPOS_NOVOS : ''} created_at,
   category:categories ( id, name, slug, description, image_url, position ),
   images:product_images ( id, url, alt, position ),
@@ -147,7 +160,7 @@ export const getProdutos = cache(async (f: FiltroProdutos = {}): Promise<Product
     .slice(0, 60);
 
   const consultar = (comNovos: boolean) => {
-    let q = supabase.from('products').select(camposProduto(comNovos));
+    let q = supabase.from('products').select(camposProduto(comNovos, false));
     if (categoriaId) q = q.eq('category_id', categoriaId);
     if (termo) q = q.ilike('name', `%${termo}%`);
     if (f.promocao) q = q.not('compare_at_price', 'is', null);
@@ -191,6 +204,18 @@ export const getProduto = cache(async (slug: string): Promise<Product | null> =>
   }
   return data ? paraProduto(data as unknown as ProdutoRow) : null;
 });
+
+// Endereços dos produtos mais importantes, para a Vercel já montar essas
+// páginas no deploy (os demais são montados na primeira visita e guardados).
+export async function getSlugsProdutos(limite = 100): Promise<string[]> {
+  const { data, error } = await supabase
+    .from('products')
+    .select('slug')
+    .order('created_at', { ascending: false })
+    .limit(limite);
+  if (error) return [];
+  return (data as { slug: string }[]).map((p) => p.slug);
+}
 
 const slugDoLink = (link: string | null) => link?.match(/^\/produto\/([^/?#]+)/)?.[1];
 

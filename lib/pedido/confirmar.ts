@@ -1,3 +1,4 @@
+import { after } from 'next/server';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { consultarPagamento } from '@/lib/pagamento/mercadopago';
 import { avisarDono } from '@/lib/aviso';
@@ -22,30 +23,35 @@ export async function sincronizarPagamento(paymentId: string): Promise<string> {
   if (error) throw new Error(`Erro ao registrar pagamento ${paymentId}: ${error.message}`);
   const resultado = String(data);
 
-  // Avisa o dono só na mudança (a função do banco responde "ja-pago" nas repetições)
+  // Avisa o dono só na mudança (a função do banco responde "ja-pago" nas repetições).
+  // Roda DEPOIS da resposta (after): o Mercado Pago e o cliente não esperam o e-mail.
   if (resultado === 'pago' || resultado === 'valor-divergente' || resultado === 'pago-apos-cancelamento') {
-    const { data: pedido } = await createAdminClient()
-      .from('orders')
-      .select('id, numero, cliente_nome, total, itens:order_items ( nome, quantidade )')
-      .eq('id', pagamento.external_reference)
-      .maybeSingle();
-    if (pedido) {
-      const p = pedido as unknown as {
-        id: string;
-        numero: number;
-        cliente_nome: string;
-        total: number;
-        itens: { nome: string; quantidade: number }[];
-      };
-      await avisarDono({
-        id: p.id,
-        numero: p.numero,
-        motivo: resultado === 'pago' ? 'pago' : 'analise',
-        cliente: p.cliente_nome,
-        total: Number(p.total),
-        itens: p.itens,
-      });
-    }
+    const orderId = pagamento.external_reference;
+    after(() => avisarSobrePagamento(orderId, resultado === 'pago' ? 'pago' : 'analise'));
   }
   return resultado;
+}
+
+async function avisarSobrePagamento(orderId: string, motivo: 'pago' | 'analise') {
+  const { data: pedido } = await createAdminClient()
+    .from('orders')
+    .select('id, numero, cliente_nome, total, itens:order_items ( nome, quantidade )')
+    .eq('id', orderId)
+    .maybeSingle();
+  if (!pedido) return;
+  const p = pedido as unknown as {
+    id: string;
+    numero: number;
+    cliente_nome: string;
+    total: number;
+    itens: { nome: string; quantidade: number }[];
+  };
+  await avisarDono({
+    id: p.id,
+    numero: p.numero,
+    motivo,
+    cliente: p.cliente_nome,
+    total: Number(p.total),
+    itens: p.itens,
+  });
 }

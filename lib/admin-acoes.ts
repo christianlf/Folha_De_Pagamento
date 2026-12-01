@@ -1,10 +1,12 @@
-import { revalidatePath } from 'next/cache';
+import { revalidatePath, updateTag } from 'next/cache';
+import { TAG_CATALOGO } from '@/lib/catalogo';
 import type { SupabaseClient } from '@supabase/supabase-js';
 
 // Depois de qualquer alteração no painel: atualiza a loja na hora
 // (sem esperar o cache de 60 segundos).
 export function atualizarLoja() {
-  revalidatePath('/', 'layout');
+  updateTag(TAG_CATALOGO); // apaga o cache das consultas do catálogo
+  revalidatePath('/', 'layout'); // e o das páginas já montadas
 }
 
 // Transforma "Camisa Social Slim" em "camisa-social-slim" (endereço da página)

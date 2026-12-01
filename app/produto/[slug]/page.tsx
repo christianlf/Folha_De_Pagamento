@@ -1,14 +1,21 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
+import { Suspense } from 'react';
 import { notFound } from 'next/navigation';
 import ProductCard from '@/components/ProductCard';
 import ProdutoDetalhe from './ProdutoDetalhe';
-import { getProduto, getProdutos } from '@/lib/catalogo';
+import { getProduto, getProdutos, getSlugsProdutos } from '@/lib/catalogo';
 import { siteUrl } from '@/lib/site';
 
 export const revalidate = 60;
 
 type Props = { params: Promise<{ slug: string }> };
+
+// Páginas de produto prontas já no deploy (servidas direto da CDN, sem montar
+// na hora). Produto novo funciona igual: é montado na primeira visita.
+export async function generateStaticParams() {
+  return (await getSlugsProdutos()).map((slug) => ({ slug }));
+}
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug } = await params;
@@ -25,12 +32,6 @@ export default async function ProdutoPage({ params }: Props) {
   const { slug } = await params;
   const produto = await getProduto(slug);
   if (!produto) notFound();
-
-  const relacionados = produto.category.id
-    ? (await getProdutos({ categoria: produto.category.slug, limite: 5 }))
-        .filter((p) => p.id !== produto.id)
-        .slice(0, 4)
-    : [];
 
   // Dados estruturados: ajudam o Google a mostrar preço e disponibilidade
   const disponivel = !produto.salesPaused && produto.variants.some((v) => v.stock > 0);
@@ -75,16 +76,27 @@ export default async function ProdutoPage({ params }: Props) {
 
       <ProdutoDetalhe produto={produto} />
 
-      {relacionados.length > 0 && (
-        <section className="mt-20">
-          <h2 className="mb-6 font-display text-2xl text-texto">Você também pode gostar</h2>
-          <div className="grid grid-cols-2 gap-x-4 gap-y-8 md:grid-cols-4">
-            {relacionados.map((p) => (
-              <ProductCard key={p.id} product={p} />
-            ))}
-          </div>
-        </section>
+      {/* Os relacionados chegam depois, sem atrasar o produto principal */}
+      {produto.category.id && (
+        <Suspense fallback={null}>
+          <Relacionados categoria={produto.category.slug} produtoId={produto.id} />
+        </Suspense>
       )}
     </div>
+  );
+}
+
+async function Relacionados({ categoria, produtoId }: { categoria: string; produtoId: string }) {
+  const relacionados = (await getProdutos({ categoria, limite: 5 })).filter((p) => p.id !== produtoId).slice(0, 4);
+  if (relacionados.length === 0) return null;
+  return (
+    <section className="mt-20">
+      <h2 className="mb-6 font-display text-2xl text-texto">Você também pode gostar</h2>
+      <div className="grid grid-cols-2 gap-x-4 gap-y-8 md:grid-cols-4">
+        {relacionados.map((p) => (
+          <ProductCard key={p.id} product={p} />
+        ))}
+      </div>
+    </section>
   );
 }
