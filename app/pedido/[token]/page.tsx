@@ -5,7 +5,8 @@ import { createAdminClient, temChaveSecreta } from '@/lib/supabase/admin';
 import { mpHabilitado } from '@/lib/pagamento/mercadopago';
 import { sincronizarPagamento } from '@/lib/pedido/confirmar';
 import { STATUS_PEDIDO, type StatusPedido } from '@/lib/pedido/regras';
-import { LOJA, whatsappLink } from '@/lib/loja';
+import { whatsappLink } from '@/lib/loja';
+import { getLoja } from '@/lib/catalogo';
 import { formatPrice } from '@/lib/utils';
 import { IconeWhatsapp } from '@/components/icones';
 import LimparSacola from './LimparSacola';
@@ -70,7 +71,8 @@ export default async function PedidoPage({
   const sp = await searchParams;
   if (!UUID.test(token) || !temChaveSecreta()) notFound();
 
-  let pedido = await buscar(token);
+  const [encontrado, loja] = await Promise.all([buscar(token), getLoja()]);
+  let pedido = encontrado;
   if (!pedido) notFound();
 
   // Voltou do Mercado Pago: confirma direto na API dele, sem esperar a notificação.
@@ -137,7 +139,7 @@ export default async function PedidoPage({
           </a>
         )}
         <a
-          href={whatsappLink(msgWhats)}
+          href={whatsappLink(loja.whatsapp, msgWhats)}
           target="_blank"
           rel="noopener noreferrer"
           className={`inline-flex items-center justify-center gap-2 rounded-full px-7 py-3 font-medium ${
@@ -185,7 +187,7 @@ export default async function PedidoPage({
         </dl>
         <p className="mt-4 text-sm text-suave">
           {pedido.entrega === 'retirada'
-            ? `Retirada: ${LOJA.endereco}`
+            ? `Retirada: ${loja.endereco}`
             : `Entrega: ${pedido.endereco}, ${pedido.numero_endereco} — ${pedido.cidade}/${pedido.uf}`}
         </p>
       </section>

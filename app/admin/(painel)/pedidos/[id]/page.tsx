@@ -5,6 +5,7 @@ import { estilo } from '@/lib/admin-estilo';
 import { Aviso, BotaoExcluir, BotaoSalvar } from '@/components/admin/ui';
 import { type StatusPedido } from '@/lib/pedido/regras';
 import { whatsappLink } from '@/lib/loja';
+import { getLoja } from '@/lib/catalogo';
 import { formatPrice } from '@/lib/utils';
 import { SeloStatus } from '../status';
 import { atualizarPedido } from '../actions';
@@ -76,8 +77,9 @@ export default async function PedidoAdminPage({
   const p = bruto as unknown as Pedido;
 
   const telefone = p.cliente_telefone.startsWith('55') ? p.cliente_telefone : `55${p.cliente_telefone}`;
-  const msgCliente = `Olá, ${p.cliente_nome.split(' ')[0]}! Aqui é da Freitas Imports, sobre o seu pedido #${p.numero}.`;
-  const linkCliente = whatsappLink(msgCliente).replace(/wa\.me\/\d+/, `wa.me/${telefone}`);
+  const { nome: nomeLoja } = await getLoja();
+  const msgCliente = `Olá, ${p.cliente_nome.split(' ')[0]}! Aqui é da ${nomeLoja}, sobre o seu pedido #${p.numero}.`;
+  const linkCliente = whatsappLink(telefone, msgCliente);
 
   return (
     <div className="max-w-4xl">

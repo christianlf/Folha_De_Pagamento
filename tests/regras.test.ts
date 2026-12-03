@@ -8,7 +8,16 @@ import {
   type Cupom,
 } from '../lib/pedido/regras.ts';
 
-const REGRAS = { campinasRegiao: 15, estadoSP: 25, outrosEstados: 40, gratisAcima: 499 };
+const REGRAS = {
+  regiao: 15,
+  regiaoCepInicio: '13000-000',
+  regiaoCepFim: '13149-999',
+  estado: 25,
+  estadoCepInicio: '01000-000',
+  estadoCepFim: '19999-999',
+  outros: 40,
+  gratisAcima: 499,
+};
 const AGORA = Date.parse('2026-12-01T12:00:00Z');
 
 test('promoção válida cobra o preço promocional', () => {
@@ -31,6 +40,11 @@ test('frete por faixa de CEP', () => {
   assert.equal(calcularFrete('envio', '01310-100', 100, REGRAS), 25);
   assert.equal(calcularFrete('envio', '20040-020', 100, REGRAS), 40);
   assert.equal(calcularFrete('envio', '123', 100, REGRAS), null);
+});
+
+test('frete sem faixas cadastradas cobra o valor de outros CEPs', () => {
+  const semFaixa = { ...REGRAS, regiaoCepInicio: '', regiaoCepFim: '', estadoCepInicio: '', estadoCepFim: '' };
+  assert.equal(calcularFrete('envio', '13070-000', 100, semFaixa), 40);
 });
 
 test('frete grátis a partir do valor mínimo', () => {

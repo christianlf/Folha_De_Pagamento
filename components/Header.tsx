@@ -5,6 +5,8 @@ import Image from 'next/image';
 import { useState } from 'react';
 import { usePathname } from 'next/navigation';
 import { useCart } from '@/context/CartContext';
+import { useLoja } from '@/components/LojaContext';
+import { logoDa } from '@/lib/loja';
 import { IconeBusca, IconeFechar, IconeMenu, IconeSacola } from '@/components/icones';
 
 interface Props {
@@ -12,6 +14,7 @@ interface Props {
 }
 
 export default function Header({ categorias }: Props) {
+  const loja = useLoja();
   const { getCartCount } = useCart();
   const [menuAberto, setMenuAberto] = useState(false);
   const [buscaAberta, setBuscaAberta] = useState(false);
@@ -42,14 +45,14 @@ export default function Header({ categorias }: Props) {
 
         <Link href="/loja" className="flex items-center gap-3" onClick={() => setMenuAberto(false)}>
           <Image
-            src="/logo.png"
-            alt="Freitas Imports"
+            src={logoDa(loja)}
+            alt={loja.nome}
             width={44}
             height={44}
             priority
-            className="h-10 w-10 md:h-11 md:w-11"
+            className="h-10 w-10 object-contain md:h-11 md:w-11"
           />
-          <span className="hidden font-display text-lg tracking-[0.18em] text-ouro sm:block">FREITAS IMPORTS</span>
+          <span className="hidden font-display text-lg uppercase tracking-[0.18em] text-ouro sm:block">{loja.nome}</span>
         </Link>
 
         <nav className="mx-auto hidden items-center gap-7 lg:flex" aria-label="Categorias">

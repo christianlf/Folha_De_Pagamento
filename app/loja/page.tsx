@@ -3,8 +3,8 @@ import Image from 'next/image';
 import ProductCard from '@/components/ProductCard';
 import Carrossel from '@/components/Carrossel';
 import { IconeSeta, IconeWhatsapp } from '@/components/icones';
-import { getBanners, getCategorias, getProdutos } from '@/lib/catalogo';
-import { LOJA, whatsappLink } from '@/lib/loja';
+import { getBanners, getCategorias, getLoja, getProdutos } from '@/lib/catalogo';
+import { whatsappLink, logoDa, type Loja } from '@/lib/loja';
 import type { Product } from '@/types';
 
 // A página fica em cache e é atualizada a cada 60 segundos
@@ -12,7 +12,8 @@ import type { Product } from '@/types';
 export const revalidate = 60;
 
 export default async function Home() {
-  const [banners, categorias, destaques, promocoes, novidades] = await Promise.all([
+  const [loja, banners, categorias, destaques, promocoes, novidades] = await Promise.all([
+    getLoja(),
     getBanners(),
     getCategorias(),
     getProdutos({ destaques: true, limite: 8 }), // ordenados pela prioridade
@@ -25,7 +26,7 @@ export default async function Home() {
   return (
     <>
       {/* Carrossel grande com os banners do painel; sem banners, mostra a logo */}
-      {banners.length > 0 ? <Carrossel banners={banners} /> : <HeroMarca />}
+      {banners.length > 0 ? <Carrossel banners={banners} /> : <HeroMarca loja={loja} />}
 
       {categorias.length > 0 && (
         <section className="mx-auto max-w-7xl px-4 pt-14">
@@ -65,7 +66,7 @@ export default async function Home() {
             </p>
           </div>
           <a
-            href={whatsappLink(LOJA.mensagem)}
+            href={whatsappLink(loja.whatsapp, loja.mensagem)}
             target="_blank"
             rel="noopener noreferrer"
             className="botao-ouro inline-flex items-center gap-2 rounded-full px-7 py-3.5 font-medium"
@@ -79,23 +80,23 @@ export default async function Home() {
   );
 }
 
-function HeroMarca() {
+function HeroMarca({ loja }: { loja: Loja }) {
   return (
     <section className="relative overflow-hidden border-b border-borda">
       <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(60%_80%_at_50%_0%,#2a2113_0%,transparent_70%)]" />
       <div className="relative mx-auto flex max-w-7xl flex-col items-center px-4 py-16 text-center md:py-24">
         <Image
-          src="/logo.png"
-          alt="Freitas Imports"
+          src={logoDa(loja)}
+          alt={loja.nome}
           width={220}
           height={220}
           priority
           className="h-40 w-40 md:h-56 md:w-56"
         />
         <h1 className="mt-8 max-w-2xl font-display text-3xl leading-tight text-texto md:text-5xl">
-          Estilo masculino com <span className="texto-ouro">padrão importado</span>
+          {loja.chamada || loja.nome} {loja.chamadaDestaque && <span className="texto-ouro">{loja.chamadaDestaque}</span>}
         </h1>
-        <p className="mt-4 max-w-xl text-suave md:text-lg">{LOJA.slogan}</p>
+        <p className="mt-4 max-w-xl text-suave md:text-lg">{loja.slogan}</p>
         <div className="mt-8 flex flex-col gap-3 sm:flex-row">
           <Link
             href="/produtos"
@@ -104,7 +105,7 @@ function HeroMarca() {
             Ver produtos <IconeSeta />
           </Link>
           <a
-            href={whatsappLink(LOJA.mensagem)}
+            href={whatsappLink(loja.whatsapp, loja.mensagem)}
             target="_blank"
             rel="noopener noreferrer"
             className="inline-flex items-center justify-center gap-2 rounded-full border border-borda px-8 py-3.5 text-texto transition-colors hover:border-ouro hover:text-ouro"

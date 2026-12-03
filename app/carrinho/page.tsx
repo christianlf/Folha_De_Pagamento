@@ -5,10 +5,12 @@ import Link from 'next/link';
 import { useCart } from '@/context/CartContext';
 import { formatPrice } from '@/lib/utils';
 import { whatsappLink } from '@/lib/loja';
+import { useLoja } from '@/components/LojaContext';
 import { IconeSacola, IconeSeta, IconeWhatsapp } from '@/components/icones';
 
 export default function CarrinhoPage() {
   const { cart, carregado, removeFromCart, updateQuantity, getCartSubtotal, getCartCount } = useCart();
+  const loja = useLoja();
 
   // a sacola é lida do navegador; até lá, mostra um espaço vazio
   if (!carregado) return <div className="min-h-[60vh]" />;
@@ -142,7 +144,7 @@ export default function CarrinhoPage() {
             Finalizar compra <IconeSeta />
           </Link>
           <a
-            href={whatsappLink(mensagem)}
+            href={whatsappLink(loja.whatsapp, mensagem)}
             target="_blank"
             rel="noopener noreferrer"
             className="mt-3 flex h-11 items-center justify-center gap-2 rounded-full border border-borda text-sm text-texto hover:border-ouro hover:text-ouro"

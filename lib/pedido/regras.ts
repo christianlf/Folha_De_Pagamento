@@ -30,16 +30,28 @@ export function limparCep(cep: string) {
   return cep.replace(/\D/g, '');
 }
 
+// Frete por faixa de CEP, configurado por loja (Admin → Configurações da loja).
+// CEPs com 8 dígitos; faixa vazia = não usa aquela faixa.
 export interface RegrasFrete {
-  campinasRegiao: number;
-  estadoSP: number;
-  outrosEstados: number;
-  gratisAcima: number;
+  regiao: number; // valor para a região da loja (ex.: Campinas e região)
+  regiaoCepInicio: string;
+  regiaoCepFim: string;
+  estado: number; // valor para o resto do estado
+  estadoCepInicio: string;
+  estadoCepFim: string;
+  outros: number; // demais CEPs do Brasil
+  gratisAcima: number; // frete grátis a partir deste subtotal (0 = desligado)
 }
 
 export type Entrega = 'retirada' | 'envio';
 
-// Frete por faixa de CEP. Retorna null quando o CEP é inválido.
+const naFaixa = (n: number, inicio: string, fim: string) => {
+  const a = Number(limparCep(inicio));
+  const b = Number(limparCep(fim));
+  return limparCep(inicio).length === 8 && limparCep(fim).length === 8 && n >= a && n <= b;
+};
+
+// Retorna null quando o CEP é inválido.
 export function calcularFrete(
   entrega: Entrega,
   cep: string,
@@ -51,9 +63,9 @@ export function calcularFrete(
   if (numero.length !== 8) return null;
   if (regras.gratisAcima > 0 && subtotal >= regras.gratisAcima) return 0;
   const n = Number(numero);
-  if (n >= 13000000 && n <= 13149999) return regras.campinasRegiao;
-  if (n >= 1000000 && n <= 19999999) return regras.estadoSP;
-  return regras.outrosEstados;
+  if (naFaixa(n, regras.regiaoCepInicio, regras.regiaoCepFim)) return regras.regiao;
+  if (naFaixa(n, regras.estadoCepInicio, regras.estadoCepFim)) return regras.estado;
+  return regras.outros;
 }
 
 export interface Cupom {

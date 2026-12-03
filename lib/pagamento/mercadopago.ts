@@ -1,4 +1,5 @@
 import { siteUrl } from '@/lib/site';
+import { getLoja } from '@/lib/catalogo';
 
 // Integração com o Mercado Pago (Checkout Pro).
 // O cliente paga numa página do próprio Mercado Pago: a loja nunca vê nem
@@ -36,7 +37,7 @@ export async function criarPreferencia(d: DadosPreferencia): Promise<{ id: strin
     items: [
       {
         id: String(d.numero),
-        title: `Pedido #${d.numero} — Freitas Imports`,
+        title: `Pedido #${d.numero} — ${(await getLoja()).nome}`,
         quantity: 1,
         unit_price: d.total,
         currency_id: 'BRL',

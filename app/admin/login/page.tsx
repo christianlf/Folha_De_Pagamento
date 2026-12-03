@@ -1,5 +1,7 @@
 import Image from 'next/image';
 import { login } from '../actions';
+import { getLoja } from '@/lib/catalogo';
+import { logoDa } from '@/lib/loja';
 
 const MENSAGENS: Record<string, string> = {
   campos: 'Preencha o e-mail e a senha.',
@@ -10,7 +12,7 @@ const MENSAGENS: Record<string, string> = {
 };
 
 export default async function LoginPage({ searchParams }: { searchParams: Promise<{ erro?: string }> }) {
-  const { erro } = await searchParams;
+  const [{ erro }, loja] = await Promise.all([searchParams, getLoja()]);
   const mensagem = erro ? (MENSAGENS[erro] ?? 'Não foi possível entrar. Tente de novo.') : null;
 
   return (
@@ -18,14 +20,14 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
       <div className="w-full max-w-sm">
         <div className="mb-8 text-center">
           <Image
-            src="/logo.png"
-            alt="Freitas Imports"
+            src={logoDa(loja)}
+            alt={loja.nome}
             width={96}
             height={96}
             priority
-            className="mx-auto mb-4 h-24 w-24"
+            className="mx-auto mb-4 h-24 w-24 object-contain"
           />
-          <h1 className="text-2xl font-semibold text-ouro">Freitas Imports</h1>
+          <h1 className="text-2xl font-semibold text-ouro">{loja.nome}</h1>
           <p className="mt-1 text-sm text-suave">Painel administrativo</p>
         </div>
 

@@ -5,10 +5,12 @@ import MenuAdmin from '@/components/admin/MenuAdmin';
 import { temChaveSecreta } from '@/lib/supabase/admin';
 import { mpHabilitado } from '@/lib/pagamento/mercadopago';
 import { logout } from '../actions';
+import { getLoja } from '@/lib/catalogo';
+import { logoDa } from '@/lib/loja';
 
 export default async function PainelLayout({ children }: { children: React.ReactNode }) {
   const { user } = await requireAdmin();
-  const banco = await checarBanco();
+  const [banco, loja] = await Promise.all([checarBanco(), getLoja()]);
 
   // Configurações que faltam para a loja vender online (só os nomes, nunca os valores)
   const faltando = [
@@ -23,8 +25,8 @@ export default async function PainelLayout({ children }: { children: React.React
       <aside className="border-b border-borda bg-superficie md:sticky md:top-0 md:h-screen md:w-64 md:border-b-0 md:border-r">
         <div className="flex items-center justify-between px-5 py-5 md:block">
           <Link href="/admin" className="flex items-center gap-2 text-lg font-semibold text-ouro">
-            <Image src="/logo.png" alt="" width={36} height={36} className="h-9 w-9" />
-            Freitas Imports
+            <Image src={logoDa(loja)} alt="" width={36} height={36} className="h-9 w-9 object-contain" />
+            {loja.nome}
           </Link>
           <p className="hidden text-xs text-suave md:mt-1 md:block">Painel administrativo</p>
         </div>

@@ -1,6 +1,10 @@
-# Freitas Imports — Loja virtual
+# Loja virtual (base para vários clientes)
 
-Loja online da Freitas Imports (moda masculina, relógios e perfumes), com painel administrativo para o lojista cuidar de produtos, promoções, categorias e banners sem precisar de programador.
+Loja online com painel administrativo para o lojista cuidar de produtos, promoções, categorias, banners, pedidos e dos dados da loja sem precisar de programador.
+
+**Um código, várias lojas:** o mesmo repositório atende todos os clientes. Cada cliente tem o próprio projeto na Vercel e o próprio Supabase; nome, logo, cor, contato e frete ficam no banco de cada um (Admin → Configurações da loja). Corrigiu ou melhorou algo? Um `git push` atualiza todas as lojas. Veja [Nova loja (novo cliente)](#nova-loja-novo-cliente).
+
+Primeiro cliente: Freitas Imports (https://freitas-imports.vercel.app).
 
 **Tecnologias:** Next.js 16 · React 19 · TypeScript · Tailwind CSS 4 · Supabase (banco, login e fotos) · Vercel (hospedagem)
 
@@ -26,6 +30,7 @@ Loja online da Freitas Imports (moda masculina, relógios e perfumes), com paine
 - **Banners:** carrossel da página inicial, com agendamento e banner de produto (some sozinho se o produto esgotar)
 - **Pedidos:** lista por status, detalhe, marcar como pago (só pedidos do WhatsApp), enviado com rastreio, entregue e cancelar (devolve o estoque)
 - **Cupons:** desconto em % ou R$, compra mínima, limite de usos e validade
+- **Configurações da loja:** WhatsApp, Instagram, endereço, horário, formas de pagamento e regras de frete por faixa de CEP. A **marca** (nome, slogan, título, logo, cor) e os **dados da empresa** (razão social, CNPJ) ficam travados: só altera o login que tiver a permissão **"Pode editar a marca"**, ligada pelo desenvolvedor no Painel Dev. A trava vale no servidor e dentro do banco (gatilho `proteger_marca`).
 
 ## Rodar no computador
 
@@ -68,17 +73,17 @@ Deixe desligado em Authentication → Sign In / Providers → "Allow new users t
 
 1. Em Settings → Environment Variables, cadastre as variáveis do `.env.example`: as duas públicas do Supabase, `SUPABASE_SECRET_KEY`, `MP_ACCESS_TOKEN`, `MP_WEBHOOK_SECRET` e `NEXT_PUBLIC_SITE_URL`. As secretas ficam **só** ali e no `.env.local`.
 2. **Plano:** o Hobby (grátis) da Vercel não permite uso comercial. Antes da primeira venda, passe para o Pro.
-3. Em Settings → Functions, escolha a região **São Paulo (gru1)**, perto do banco, para o site responder mais rápido.
+3. Em Settings → Functions → Function Regions, escolha a região **mais perto do Supabase** daquela loja (o site faz várias consultas ao banco por página). Supabase em São Paulo (`sa-east-1`) → `gru1`; Oregon (`us-west-2`) → `pdx1`; Virgínia (`us-east-1`) → `iad1`.
 4. Cada `git push` na branch `main` publica sozinho.
 
 ## Onde mudar as coisas
 
 | O quê | Onde |
 |---|---|
-| WhatsApp, Instagram, endereço, horário, CNPJ, e-mail | `lib/loja.ts` (`LOJA`) |
-| Valores de frete e frete grátis | `lib/loja.ts` (`FRETE`) |
-| Cores e fontes | `app/globals.css` (bloco `@theme`) e `app/layout.tsx` |
-| Logo | `public/logo.png` e `app/icon.png` |
+| Nome, logo, cor, WhatsApp, Instagram, endereço, horário, CNPJ, e-mail, frete | **Admin → Configurações da loja** (tabela `loja_config`; nada disso fica no código) |
+| Valores usados antes de configurar | `lib/loja.ts` (`LOJA_PADRAO`) |
+| Paleta de fundo e fontes | `app/globals.css` (bloco `@theme`) e `app/layout.tsx` |
+| Logo de reserva e ícone da aba | `public/logo.png` e `app/icon.png` / `app/apple-icon.png` |
 | Estrutura do banco | `supabase/schema.sql` |
 
 ## Organização do código
@@ -123,3 +128,20 @@ proxy.ts             protege o /admin (só entra quem está logado)
 ## Aviso de pedido novo (e-mail)
 
 O dono recebe um e-mail quando entra um pedido pelo WhatsApp e quando um pedido online é pago (ou fica em análise). Crie uma conta grátis em resend.com, gere uma API Key e cadastre `RESEND_API_KEY` e `AVISO_EMAIL` (e-mail do dono). Sem domínio verificado no Resend, o envio só funciona para o e-mail da própria conta Resend; depois de verificar o domínio, preencha `AVISO_REMETENTE`.
+
+
+## Nova loja (novo cliente)
+
+Leva uns 30 minutos e não precisa mexer no código.
+
+1. **Supabase:** crie um projeto novo **na conta do cliente** (ou na sua, repassando o custo), de preferência na região **South America (São Paulo)**. Em SQL Editor, rode o `supabase/schema.sql` inteiro. Em Authentication → Sign In / Providers, desligue "Allow new users to sign up" e configure a política de senha (mínimo 10, letras e números).
+2. **Administrador:** crie o usuário do lojista e coloque-o na tabela `admins` (veja [Criar um administrador](#criar-um-administrador)). Senha temporária: troque pelo Painel Dev depois.
+3. **Vercel:** Add New → Project → importe **este mesmo repositório**. Em Environment Variables, cadastre as chaves do Supabase **do cliente** (`SUPABASE_SECRET_KEY` como *Secret*), `NEXT_PUBLIC_SITE_URL` e, se for usar, Mercado Pago e Resend **do cliente**. Escolha a região das funções perto do banco (passo 3 de [Publicar](#publicar-vercel)) e faça o deploy.
+4. **Domínio:** em Settings → Domains, adicione o domínio do cliente e atualize `NEXT_PUBLIC_SITE_URL`.
+5. **Configurar a loja:** no Painel Dev, ligue **"Pode editar a marca"** no login do lojista (Logins → Permissões). Entre em `/admin` → **Configurações da loja** e preencha nome, logo, cor, contato, endereço, CNPJ e frete. Depois **desligue** a permissão de novo (o lojista precisa sair e entrar para valer). Cadastre categorias, produtos e banners.
+6. **Painel Dev:** cadastre o projeto (URL do site, Supabase e `PAINEL_TOKEN`) para acompanhar saúde, versão do banco e usuários.
+7. **Ícone da aba:** se quiser o ícone do cliente na aba do navegador, troque `app/icon.png` (é igual para todas as lojas; para personalizar por cliente fale com o programador).
+
+**Atualizar todas as lojas:** `git push` na `main` publica em todos os projetos da Vercel ligados ao repositório. Quando a atualização mudar o banco (número em `versao_banco()`), rode o `schema.sql` no Supabase **de cada cliente**; o Painel Dev mostra quais estão desatualizados.
+
+**Nunca** coloque dados de um cliente no código: tudo que é da loja vai em Configurações da loja; tudo que é chave vai nas variáveis de ambiente da Vercel.

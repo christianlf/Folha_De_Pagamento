@@ -1,32 +1,36 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import Image from 'next/image';
-import { LOJA, whatsappLink, mapsLink } from '@/lib/loja';
-import { getCategorias } from '@/lib/catalogo';
+import { whatsappLink, mapsLink, logoDa } from '@/lib/loja';
+import { getCategorias, getLoja } from '@/lib/catalogo';
 import s from './links.module.css';
 
 // Página do link da bio do Instagram. Atualiza sozinha a cada minuto
 // (as categorias vêm do painel).
 export const revalidate = 60;
 
-export const metadata: Metadata = {
-  title: `${LOJA.nome} — Links`,
-  description: `${LOJA.nome}: ${LOJA.slogan}. Compre online ou fale com a gente no WhatsApp.`,
-  alternates: { canonical: '/' }, // mesmo conteúdo da primeira tela do site
-  openGraph: { title: LOJA.nome, description: LOJA.slogan, type: 'website', locale: 'pt_BR', images: ['/logo.png'] },
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const loja = await getLoja();
+  return {
+    title: `${loja.nome} — Links`,
+    description: `${loja.nome}: ${loja.slogan}. Compre online ou fale com a gente no WhatsApp.`,
+    alternates: { canonical: '/' }, // mesmo conteúdo da primeira tela do site
+    openGraph: { title: loja.nome, description: loja.slogan, type: 'website', locale: 'pt_BR', images: [logoDa(loja)] },
+  };
+}
 
 export default async function LinksPage() {
-  const categorias = (await getCategorias()).slice(0, 6);
+  const [loja, todas] = await Promise.all([getLoja(), getCategorias()]);
+  const categorias = todas.slice(0, 6);
   const ano = new Date().getFullYear();
 
   return (
     <div className={s.page}>
       <div className={s.wrap}>
-        <Image src="/logo.png" alt={LOJA.nome} width={200} height={200} priority className={`${s.seal} ${s.in}`} />
+        <Image src={logoDa(loja)} alt={loja.nome} width={200} height={200} priority className={`${s.seal} ${s.in}`} />
 
-        <h1 className={s.name}>{LOJA.nome}</h1>
-        <p className={`${s.tag} ${s.in} ${s.d2}`}>{LOJA.slogan}</p>
+        <h1 className={s.name}>{loja.nome}</h1>
+        <p className={`${s.tag} ${s.in} ${s.d2}`}>{loja.slogan}</p>
         <div className={s.rule} aria-hidden="true">
           ✦
         </div>
@@ -41,7 +45,7 @@ export default async function LinksPage() {
             <Seta />
           </Link>
 
-          <a className={s.btn} href={whatsappLink(LOJA.mensagem)} target="_blank" rel="noopener noreferrer">
+          <a className={s.btn} href={whatsappLink(loja.whatsapp, loja.mensagem)} target="_blank" rel="noopener noreferrer">
             <IconeWhats className={s.icon} />
             <span className={s.label}>
               Falar no WhatsApp<small>Atendimento e encomendas</small>
@@ -59,21 +63,21 @@ export default async function LinksPage() {
 
           <a
             className={s.btn}
-            href={`https://instagram.com/${LOJA.instagram}`}
+            href={`https://instagram.com/${loja.instagram}`}
             target="_blank"
             rel="noopener noreferrer"
           >
             <IconeInsta className={s.icon} />
             <span className={s.label}>
-              Instagram<small>@{LOJA.instagram}</small>
+              Instagram<small>@{loja.instagram}</small>
             </span>
             <Seta />
           </a>
 
-          <a className={s.btn} href={mapsLink()} target="_blank" rel="noopener noreferrer">
+          <a className={s.btn} href={mapsLink(loja)} target="_blank" rel="noopener noreferrer">
             <IconePino className={s.icon} />
             <span className={s.label}>
-              Como chegar na loja<small>{LOJA.endereco}</small>
+              Como chegar na loja<small>{loja.endereco}</small>
             </span>
             <Seta />
           </a>
@@ -102,7 +106,7 @@ export default async function LinksPage() {
             </svg>
             <div>
               <strong>Horário</strong>
-              {LOJA.horario}
+              {loja.horario}
             </div>
           </div>
           <div className={s.row}>
@@ -112,13 +116,13 @@ export default async function LinksPage() {
             </svg>
             <div>
               <strong>Pagamento</strong>
-              {LOJA.pagamento}
+              {loja.pagamento}
             </div>
           </div>
         </section>
 
         <footer className={s.footer}>
-          <div className={s.mono}>{LOJA.nome}</div>
+          <div className={s.mono}>{loja.nome}</div>
           <div>© {ano} · Todos os direitos reservados</div>
         </footer>
       </div>

@@ -1,6 +1,8 @@
 @import 'tailwindcss';
 
-/* Paleta da Freitas Imports: preto profundo + dourado da logo.
+/* Paleta da loja: preto profundo + cor de destaque (dourado por padrão).
+   A cor de destaque pode ser trocada em Admin → Configurações da loja;
+   os tons claro e escuro acompanham automaticamente.
    Use nas classes do Tailwind: bg-fundo, bg-superficie, border-borda,
    text-texto, text-suave, text-ouro, bg-ouro, font-display... */
 @theme {
@@ -11,8 +13,8 @@
   --color-texto: #f3ecdf;
   --color-suave: #a39a88;
   --color-ouro: #d4af5a;
-  --color-ouro-claro: #ecd590;
-  --color-ouro-escuro: #9c7a2c;
+  --color-ouro-claro: color-mix(in oklab, var(--color-ouro) 65%, white);
+  --color-ouro-escuro: color-mix(in oklab, var(--color-ouro) 70%, black);
 
   --font-sans: var(--font-inter), system-ui, -apple-system, 'Segoe UI', sans-serif;
   --font-display: var(--font-oswald), 'Arial Narrow', sans-serif;
@@ -37,7 +39,13 @@ body {
 
 /* Texto com brilho dourado (títulos de destaque) */
 .texto-ouro {
-  background: linear-gradient(110deg, #9c7a2c 0%, #ecd590 45%, #d4af5a 60%, #9c7a2c 100%);
+  background: linear-gradient(
+    110deg,
+    var(--color-ouro-escuro) 0%,
+    var(--color-ouro-claro) 45%,
+    var(--color-ouro) 60%,
+    var(--color-ouro-escuro) 100%
+  );
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
@@ -45,7 +53,7 @@ body {
 
 /* Botão dourado padrão */
 .botao-ouro {
-  background: linear-gradient(110deg, #b8902f, #ecd590 50%, #b8902f);
+  background: linear-gradient(110deg, var(--color-ouro), var(--color-ouro-claro) 50%, var(--color-ouro));
   background-size: 200% 100%;
   color: #1a1408;
   transition: background-position 0.4s ease;

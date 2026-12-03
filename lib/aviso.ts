@@ -1,5 +1,6 @@
 import { siteUrl } from '@/lib/site';
 import { formatPrice } from '@/lib/utils';
+import { getLoja } from '@/lib/catalogo';
 
 // Avisa o dono por e-mail quando entra um pedido para ele resolver.
 // Usa o Resend (resend.com, plano grátis). Precisa de RESEND_API_KEY e
@@ -16,6 +17,7 @@ export async function avisarDono(pedido: {
   const chave = process.env.RESEND_API_KEY;
   const para = process.env.AVISO_EMAIL;
   if (!chave || !para) return;
+  const { nome: nomeLoja } = await getLoja();
 
   const titulo = {
     whatsapp: `Novo pedido #${pedido.numero} pelo WhatsApp: aguardando o cliente chamar`,
@@ -38,7 +40,7 @@ export async function avisarDono(pedido: {
       method: 'POST',
       headers: { Authorization: `Bearer ${chave}`, 'Content-Type': 'application/json' },
       body: JSON.stringify({
-        from: process.env.AVISO_REMETENTE || 'Freitas Imports <onboarding@resend.dev>',
+        from: process.env.AVISO_REMETENTE || `${nomeLoja.replace(/[<>"]/g, '')} <onboarding@resend.dev>`,
         to: [para],
         subject: titulo,
         text: linhas.join('\n'),

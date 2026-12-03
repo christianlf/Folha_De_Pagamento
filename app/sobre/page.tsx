@@ -1,17 +1,22 @@
 import type { Metadata } from 'next';
 import PaginaTexto from '@/components/PaginaTexto';
-import { LOJA, mapsLink, telefoneFormatado, whatsappLink } from '@/lib/loja';
+import { mapsLink, telefoneFormatado, whatsappLink } from '@/lib/loja';
+import { getLoja } from '@/lib/catalogo';
 
-export const metadata: Metadata = {
-  title: 'Sobre e contato',
-  description: 'Endereço, horário e contato da Freitas Imports em Campinas - SP.',
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const loja = await getLoja();
+  return {
+    title: 'Sobre e contato',
+    description: `Endereço, horário e contato da ${loja.nome}${loja.cidade ? ` em ${loja.cidade}` : ''}.`,
+  };
+}
 
-export default function SobrePage() {
+export default async function SobrePage() {
+  const loja = await getLoja();
   return (
     <PaginaTexto titulo="Sobre e contato">
       <p>
-        A <strong>{LOJA.nome}</strong> é uma loja de Campinas - SP com {LOJA.slogan.toLowerCase()}. Atendemos na loja
+        A <strong>{loja.nome}</strong> é uma loja{loja.cidade ? ` de ${loja.cidade}` : ''}{loja.slogan ? ` com ${loja.slogan.toLowerCase()}` : ''}. Atendemos na loja
         física e enviamos para todo o Brasil.
       </p>
 
@@ -19,37 +24,37 @@ export default function SobrePage() {
       <ul>
         <li>
           WhatsApp:{' '}
-          <a href={whatsappLink(LOJA.mensagem)} target="_blank" rel="noopener noreferrer">
-            {telefoneFormatado()}
+          <a href={whatsappLink(loja.whatsapp, loja.mensagem)} target="_blank" rel="noopener noreferrer">
+            {telefoneFormatado(loja.whatsapp)}
           </a>
         </li>
         <li>
           Instagram:{' '}
-          <a href={`https://instagram.com/${LOJA.instagram}`} target="_blank" rel="noopener noreferrer">
-            @{LOJA.instagram}
+          <a href={`https://instagram.com/${loja.instagram}`} target="_blank" rel="noopener noreferrer">
+            @{loja.instagram}
           </a>
         </li>
-        {LOJA.email && (
+        {loja.email && (
           <li>
-            E-mail: <a href={`mailto:${LOJA.email}`}>{LOJA.email}</a>
+            E-mail: <a href={`mailto:${loja.email}`}>{loja.email}</a>
           </li>
         )}
-        <li>Horário: {LOJA.horario}</li>
+        <li>Horário: {loja.horario}</li>
       </ul>
 
       <h2>Loja física</h2>
       <p>
-        <a href={mapsLink()} target="_blank" rel="noopener noreferrer">
-          {LOJA.endereco}
+        <a href={mapsLink(loja)} target="_blank" rel="noopener noreferrer">
+          {loja.endereco}
         </a>
       </p>
 
-      {(LOJA.razaoSocial || LOJA.cnpj) && (
+      {(loja.razaoSocial || loja.cnpj) && (
         <>
           <h2>Dados da empresa</h2>
           <p>
-            {LOJA.razaoSocial}
-            {LOJA.cnpj && ` · CNPJ ${LOJA.cnpj}`}
+            {loja.razaoSocial}
+            {loja.cnpj && ` · CNPJ ${loja.cnpj}`}
           </p>
         </>
       )}

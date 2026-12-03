@@ -132,4 +132,33 @@ do $$ begin
 exception when insufficient_privilege then null;
 end $$;
 
+-- 9. Configurações da loja: visitante lê mas não altera; admin altera contato;
+--    a marca só muda com a permissão do Painel Dev (pode_editar_marca)
+set role anon;
+select pg_temp.checar((select count(*) from loja_config) = 1, 'visitante lê as configurações');
+update loja_config set nome = 'Invasor' where id = 1;
+reset role;
+select pg_temp.checar((select nome from loja_config) <> 'Invasor', 'visitante não altera as configurações');
+
+set test.uid = '00000000-0000-0000-0000-000000000001';
+set test.jwt = '{"app_metadata": {}}';
+set role authenticated;
+update loja_config set horario = 'Seg a Sex 9h–18h' where id = 1;
+reset role;
+select pg_temp.checar((select horario from loja_config) = 'Seg a Sex 9h–18h', 'admin altera o contato');
+do $$ begin
+  set local role authenticated;
+  update loja_config set nome = 'Outra Marca' where id = 1;
+  raise exception 'FALHOU: admin sem permissão trocou a marca';
+exception when raise_exception then
+  if sqlerrm not like 'MARCA:%' then raise; end if;
+end $$;
+set test.jwt = '{"app_metadata": {"pode_editar_marca": true}}';
+set role authenticated;
+update loja_config set nome = 'Marca Liberada' where id = 1;
+reset role;
+select pg_temp.checar((select nome from loja_config) = 'Marca Liberada', 'admin com permissão troca a marca');
+reset test.uid;
+reset test.jwt;
+
 select 'TODOS OS TESTES DO BANCO PASSARAM' as resultado;

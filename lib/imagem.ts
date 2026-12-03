@@ -25,7 +25,11 @@ export async function comprimirImagem(arquivo: File, ladoMaximo = 1600, qualidad
 }
 
 // Envia a foto para o Storage e devolve o endereço público dela.
-export async function enviarFoto(arquivo: File, pasta: 'produtos' | 'banners' | 'categorias', ladoMaximo?: number) {
+export async function enviarFoto(
+  arquivo: File,
+  pasta: 'produtos' | 'banners' | 'categorias' | 'marca',
+  ladoMaximo?: number,
+) {
   if (!arquivo.type.startsWith('image/')) throw new Error('Escolha um arquivo de imagem (JPG, PNG ou WEBP).');
   const blob = await comprimirImagem(arquivo, ladoMaximo);
   const caminho = `${pasta}/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.webp`;

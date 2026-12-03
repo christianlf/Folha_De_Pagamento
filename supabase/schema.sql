@@ -1,5 +1,5 @@
 -- =====================================================================
--- Freitas Imports — estrutura do banco de dados (Supabase / PostgreSQL)
+-- Loja virtual — estrutura do banco de dados (Supabase / PostgreSQL)
 --
 -- ESTE É O ÚNICO ARQUIVO DO BANCO. Sempre que o site for atualizado e o
 -- painel mostrar "Banco desatualizado", rode este arquivo INTEIRO de novo:
@@ -617,6 +617,88 @@ grant execute on function public.consumir_limite(text, integer, integer) to serv
 grant execute on function public.registrar_pagamento(uuid, text, text, text, text, numeric, timestamptz) to service_role;
 grant execute on function public.admin_atualizar_pedido(uuid, text, text) to authenticated;
 
+-- =====================================================================
+-- CONFIGURAÇÕES DA LOJA (versão 6; trava da marca na 7)
+--
+-- Nome, contato, endereço, logo, cor e frete de CADA loja. Ficam aqui (e
+-- não no código) para o mesmo site servir para vários clientes: cada um
+-- tem o seu Supabase com a sua linha. O dono edita em
+-- Admin → Configurações da loja.
+-- NUNCA guarde chaves ou senhas nesta tabela: ela é pública (leitura).
+-- =====================================================================
+create table if not exists public.loja_config (
+  id                  integer primary key default 1 check (id = 1), -- sempre uma linha só
+  nome                text not null default 'Minha Loja' check (char_length(nome) between 2 and 60),
+  slogan              text not null default '' check (char_length(slogan) <= 120),
+  chamada             text not null default '' check (char_length(chamada) <= 80),
+  chamada_destaque    text not null default '' check (char_length(chamada_destaque) <= 60),
+  cidade              text not null default '' check (char_length(cidade) <= 60),
+  whatsapp            text not null default '' check (whatsapp ~ '^[0-9]{0,15}$'),
+  instagram           text not null default '' check (instagram ~ '^[A-Za-z0-9._]{0,30}$'),
+  email               text not null default '' check (char_length(email) <= 160),
+  endereco            text not null default '' check (char_length(endereco) <= 200),
+  maps                text not null default '' check (maps = '' or maps like 'https://%'),
+  horario             text not null default '' check (char_length(horario) <= 120),
+  pagamento           text not null default '' check (char_length(pagamento) <= 160),
+  mensagem            text not null default '' check (char_length(mensagem) <= 300),
+  razao_social        text not null default '' check (char_length(razao_social) <= 160),
+  cnpj                text not null default '' check (char_length(cnpj) <= 20),
+  logo_url            text not null default '' check (logo_url = '' or logo_url like 'https://%'),
+  cor_destaque        text not null default '' check (cor_destaque = '' or cor_destaque ~ '^#[0-9a-fA-F]{6}$'),
+  frete_regiao        numeric(10,2) not null default 15 check (frete_regiao >= 0),
+  frete_regiao_cep_inicio text not null default '' check (frete_regiao_cep_inicio ~ '^([0-9]{8})?$'),
+  frete_regiao_cep_fim    text not null default '' check (frete_regiao_cep_fim ~ '^([0-9]{8})?$'),
+  frete_estado        numeric(10,2) not null default 25 check (frete_estado >= 0),
+  frete_estado_cep_inicio text not null default '' check (frete_estado_cep_inicio ~ '^([0-9]{8})?$'),
+  frete_estado_cep_fim    text not null default '' check (frete_estado_cep_fim ~ '^([0-9]{8})?$'),
+  frete_outros        numeric(10,2) not null default 40 check (frete_outros >= 0),
+  frete_gratis_acima  numeric(10,2) not null default 0 check (frete_gratis_acima >= 0),
+  updated_at          timestamptz not null default now()
+);
+
+insert into public.loja_config (id) values (1) on conflict (id) do nothing;
+
+drop trigger if exists loja_config_updated_at on public.loja_config;
+create trigger loja_config_updated_at before update on public.loja_config
+  for each row execute function public.set_updated_at();
+
+-- Marca (nome, logo, cor, título e dados da empresa) travada por padrão.
+-- Só altera quem tem app_metadata.pode_editar_marca = true (ligado pelo
+-- desenvolvedor no Painel Dev). Sem usuário logado (SQL Editor, chave
+-- secreta do servidor) também pode. Assim a trava vale mesmo para quem
+-- tentar mudar a tabela direto pela API, sem passar pelo painel da loja.
+create or replace function public.proteger_marca()
+returns trigger
+language plpgsql
+set search_path = public
+as $$
+begin
+  if auth.uid() is null
+     or coalesce((auth.jwt() -> 'app_metadata' ->> 'pode_editar_marca')::boolean, false) then
+    return new;
+  end if;
+  if (new.nome, new.slogan, new.chamada, new.chamada_destaque, new.logo_url, new.cor_destaque, new.razao_social, new.cnpj)
+     is distinct from
+     (old.nome, old.slogan, old.chamada, old.chamada_destaque, old.logo_url, old.cor_destaque, old.razao_social, old.cnpj) then
+    raise exception 'MARCA: sem permissão para alterar a marca da loja';
+  end if;
+  return new;
+end;
+$$;
+
+drop trigger if exists loja_config_proteger_marca on public.loja_config;
+create trigger loja_config_proteger_marca before update on public.loja_config
+  for each row execute function public.proteger_marca();
+
+alter table public.loja_config enable row level security;
+
+drop policy if exists "publico ve config" on public.loja_config;
+create policy "publico ve config" on public.loja_config
+  for select to anon, authenticated using (true);
+drop policy if exists "admin altera config" on public.loja_config;
+create policy "admin altera config" on public.loja_config
+  for update to authenticated using (public.is_admin()) with check (public.is_admin());
+
 -- ---------------------------------------------------------------------
 -- Versão do banco: o painel compara com a versão que o site espera e
 -- avisa se faltar rodar este arquivo.
@@ -625,7 +707,7 @@ create or replace function public.versao_banco()
 returns integer
 language sql
 immutable
-as $$ select 5 $$;
+as $$ select 7 $$;
 
 grant execute on function public.versao_banco() to anon, authenticated;
 

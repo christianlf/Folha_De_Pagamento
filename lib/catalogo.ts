@@ -3,6 +3,7 @@ import { createClient } from '@supabase/supabase-js';
 import type { Category, Product } from '@/types';
 import { supabaseEnv } from '@/lib/supabase/env';
 import { precoAtual } from '@/lib/pedido/regras';
+import { LOJA_PADRAO, type Loja } from '@/lib/loja';
 
 // Leitura PÚBLICA do catálogo (vitrine). Não usa login nem cookies, por isso
 // as páginas podem ficar em cache e abrir rápido. Quem decide o que aparece
@@ -269,4 +270,77 @@ export const getBanners = cache(async (): Promise<Banner[]> => {
     const slug = slugDoLink(b.buttonLink);
     return !slug || disponivel.has(slug);
   });
+});
+
+/* ---------- configurações da loja (nome, contato, frete, logo) ---------- */
+
+interface ConfigRow {
+  nome: string;
+  slogan: string;
+  chamada: string;
+  chamada_destaque: string;
+  cidade: string;
+  whatsapp: string;
+  instagram: string;
+  email: string;
+  endereco: string;
+  maps: string;
+  horario: string;
+  pagamento: string;
+  mensagem: string;
+  razao_social: string;
+  cnpj: string;
+  logo_url: string;
+  cor_destaque: string;
+  frete_regiao: number | string;
+  frete_regiao_cep_inicio: string;
+  frete_regiao_cep_fim: string;
+  frete_estado: number | string;
+  frete_estado_cep_inicio: string;
+  frete_estado_cep_fim: string;
+  frete_outros: number | string;
+  frete_gratis_acima: number | string;
+}
+
+export function paraLoja(c: ConfigRow): Loja {
+  return {
+    nome: c.nome,
+    slogan: c.slogan,
+    chamada: c.chamada ?? '',
+    chamadaDestaque: c.chamada_destaque ?? '',
+    cidade: c.cidade,
+    whatsapp: c.whatsapp,
+    instagram: c.instagram,
+    email: c.email,
+    endereco: c.endereco,
+    maps: c.maps,
+    horario: c.horario,
+    pagamento: c.pagamento,
+    mensagem: c.mensagem || LOJA_PADRAO.mensagem,
+    razaoSocial: c.razao_social,
+    cnpj: c.cnpj,
+    logoUrl: c.logo_url,
+    corDestaque: c.cor_destaque,
+    frete: {
+      regiao: Number(c.frete_regiao),
+      regiaoCepInicio: c.frete_regiao_cep_inicio,
+      regiaoCepFim: c.frete_regiao_cep_fim,
+      estado: Number(c.frete_estado),
+      estadoCepInicio: c.frete_estado_cep_inicio,
+      estadoCepFim: c.frete_estado_cep_fim,
+      outros: Number(c.frete_outros),
+      gratisAcima: Number(c.frete_gratis_acima),
+    },
+  };
+}
+
+// Lida uma vez por requisição (cache do React) e guardada 60 s (cache de dados).
+// Se o banco ainda não tiver a tabela, usa os valores padrão em vez de quebrar.
+export const getLoja = cache(async (): Promise<Loja> => {
+  const { data, error } = await supabase.from('loja_config').select('*').eq('id', 1).maybeSingle();
+  if (error || !data) {
+    if (error) console.error('Erro ao ler as configurações da loja:', error.message);
+    return LOJA_PADRAO;
+  }
+  return paraLoja(data as ConfigRow);
 });

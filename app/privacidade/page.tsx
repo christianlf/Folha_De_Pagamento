@@ -1,14 +1,16 @@
 import type { Metadata } from 'next';
 import PaginaTexto from '@/components/PaginaTexto';
-import { LOJA, whatsappLink } from '@/lib/loja';
+import { whatsappLink } from '@/lib/loja';
+import { getLoja } from '@/lib/catalogo';
 
 export const metadata: Metadata = {
   title: 'Política de privacidade',
-  description: 'Como a Freitas Imports trata seus dados pessoais (LGPD).',
+  description: 'Como a loja trata seus dados pessoais (LGPD).',
 };
 
-export default function PrivacidadePage() {
-  const responsavel = LOJA.razaoSocial ? `${LOJA.razaoSocial}${LOJA.cnpj ? `, CNPJ ${LOJA.cnpj}` : ''}` : LOJA.nome;
+export default async function PrivacidadePage() {
+  const loja = await getLoja();
+  const responsavel = loja.razaoSocial ? `${loja.razaoSocial}${loja.cnpj ? `, CNPJ ${loja.cnpj}` : ''}` : loja.nome;
   return (
     <PaginaTexto titulo="Política de privacidade" atualizado="30/11/2026">
       <p>
@@ -51,12 +53,12 @@ export default function PrivacidadePage() {
       <p>
         Você pode pedir a confirmação, o acesso, a correção ou a exclusão dos seus dados, além de informações sobre o
         compartilhamento (LGPD, art. 18). Basta falar com a gente pelo{' '}
-        <a href={whatsappLink('Olá! Quero fazer uma solicitação sobre meus dados pessoais.')} target="_blank" rel="noopener noreferrer">
+        <a href={whatsappLink(loja.whatsapp, 'Olá! Quero fazer uma solicitação sobre meus dados pessoais.')} target="_blank" rel="noopener noreferrer">
           WhatsApp
         </a>
-        {LOJA.email ? (
+        {loja.email ? (
           <>
-            {' '}ou pelo e-mail <a href={`mailto:${LOJA.email}`}>{LOJA.email}</a>
+            {' '}ou pelo e-mail <a href={`mailto:${loja.email}`}>{loja.email}</a>
           </>
         ) : null}
         .

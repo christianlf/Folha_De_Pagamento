@@ -1,13 +1,15 @@
 import Link from 'next/link';
 import Image from 'next/image';
-import { LOJA, whatsappLink, mapsLink, telefoneFormatado } from '@/lib/loja';
+import { whatsappLink, mapsLink, telefoneFormatado, logoDa } from '@/lib/loja';
+import { getLoja } from '@/lib/catalogo';
 import { IconeInstagram, IconePino, IconeWhatsapp } from '@/components/icones';
 
 interface Props {
   categorias: { name: string; slug: string }[];
 }
 
-export default function Footer({ categorias }: Props) {
+export default async function Footer({ categorias }: Props) {
+  const loja = await getLoja();
   const ano = new Date().getFullYear();
 
   return (
@@ -15,13 +17,13 @@ export default function Footer({ categorias }: Props) {
       <div className="mx-auto grid max-w-7xl gap-10 px-4 py-14 md:grid-cols-[1.4fr_1fr_1fr_1fr]">
         <div>
           <div className="flex items-center gap-3">
-            <Image src="/logo.png" alt="" width={52} height={52} className="h-13 w-13" />
-            <span className="font-display text-xl tracking-[0.18em] text-ouro">FREITAS IMPORTS</span>
+            <Image src={logoDa(loja)} alt="" width={52} height={52} className="h-13 w-13" />
+            <span className="font-display text-xl uppercase tracking-[0.18em] text-ouro">{loja.nome}</span>
           </div>
-          <p className="mt-4 max-w-sm text-sm leading-relaxed text-suave">{LOJA.slogan}</p>
+          <p className="mt-4 max-w-sm text-sm leading-relaxed text-suave">{loja.slogan}</p>
           <div className="mt-5 flex gap-2">
             <a
-              href={whatsappLink(LOJA.mensagem)}
+              href={whatsappLink(loja.whatsapp, loja.mensagem)}
               target="_blank"
               rel="noopener noreferrer"
               className="rounded-full border border-borda p-2.5 text-texto transition-colors hover:border-ouro hover:text-ouro"
@@ -30,7 +32,7 @@ export default function Footer({ categorias }: Props) {
               <IconeWhatsapp />
             </a>
             <a
-              href={`https://instagram.com/${LOJA.instagram}`}
+              href={`https://instagram.com/${loja.instagram}`}
               target="_blank"
               rel="noopener noreferrer"
               className="rounded-full border border-borda p-2.5 text-texto transition-colors hover:border-ouro hover:text-ouro"
@@ -63,21 +65,21 @@ export default function Footer({ categorias }: Props) {
           <h3 className="font-display text-sm tracking-widest text-ouro">A LOJA</h3>
           <ul className="mt-4 space-y-3 text-sm text-suave">
             <li>
-              <a href={mapsLink()} target="_blank" rel="noopener noreferrer" className="flex gap-2 hover:text-texto">
+              <a href={mapsLink(loja)} target="_blank" rel="noopener noreferrer" className="flex gap-2 hover:text-texto">
                 <IconePino className="mt-0.5 h-4 w-4 flex-none text-ouro" />
-                {LOJA.endereco}
+                {loja.endereco}
               </a>
             </li>
-            <li>{LOJA.horario}</li>
+            <li>{loja.horario}</li>
             <li>
-              <a href={whatsappLink(LOJA.mensagem)} target="_blank" rel="noopener noreferrer" className="hover:text-texto">
-                WhatsApp {telefoneFormatado()}
+              <a href={whatsappLink(loja.whatsapp, loja.mensagem)} target="_blank" rel="noopener noreferrer" className="hover:text-texto">
+                WhatsApp {telefoneFormatado(loja.whatsapp)}
               </a>
             </li>
-            {LOJA.email && (
+            {loja.email && (
               <li>
-                <a href={`mailto:${LOJA.email}`} className="hover:text-texto">
-                  {LOJA.email}
+                <a href={`mailto:${loja.email}`} className="hover:text-texto">
+                  {loja.email}
                 </a>
               </li>
             )}
@@ -123,8 +125,8 @@ export default function Footer({ categorias }: Props) {
 
       <div className="border-t border-borda">
         <p className="mx-auto max-w-7xl px-4 py-5 text-xs text-suave/70">
-          © {ano} {LOJA.razaoSocial || LOJA.nome}
-          {LOJA.cnpj && ` · CNPJ ${LOJA.cnpj}`} · {LOJA.endereco}. Todos os direitos reservados.
+          © {ano} {loja.razaoSocial || loja.nome}
+          {loja.cnpj && ` · CNPJ ${loja.cnpj}`} · {loja.endereco}. Todos os direitos reservados.
         </p>
       </div>
     </footer>

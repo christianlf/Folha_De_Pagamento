@@ -34,6 +34,13 @@ export function podeTrocarSenha(user: { app_metadata?: Record<string, unknown> }
   return user.app_metadata?.pode_trocar_senha !== false;
 }
 
+// Nome, logo, cor, título e dados da empresa ficam travados por padrão: quem
+// libera é o desenvolvedor, pelo Painel Dev (app_metadata.pode_editar_marca).
+// O cliente não consegue mudar o app_metadata sozinho.
+export function podeEditarMarca(user: { app_metadata?: Record<string, unknown> }) {
+  return user.app_metadata?.pode_editar_marca === true;
+}
+
 // Confere se o banco está na versão que o código espera.
 // Se não estiver, o painel mostra um aviso para rodar o supabase/schema.sql.
 export const checarBanco = cache(async (): Promise<{ ok: true } | { ok: false; versao: number | null }> => {

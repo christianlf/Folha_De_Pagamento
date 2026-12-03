@@ -32,9 +32,10 @@ interface Props {
   pagamentoOnline: boolean;
   pedidosAtivos: boolean;
   frete: RegrasFrete;
+  cidade: string;
 }
 
-export default function CheckoutForm({ pagamentoOnline, pedidosAtivos, frete: regrasFrete }: Props) {
+export default function CheckoutForm({ pagamentoOnline, pedidosAtivos, frete: regrasFrete, cidade }: Props) {
   const { cart, carregado, getCartSubtotal } = useCart();
   const [estado, enviar] = useActionState<EstadoCheckout, FormData>(finalizarPedido, {});
   const [entrega, setEntrega] = useState<Entrega>('envio');
@@ -125,7 +126,7 @@ export default function CheckoutForm({ pagamentoOnline, pedidosAtivos, frete: re
               {(
                 [
                   ['envio', 'Receber em casa', 'Enviamos para todo o Brasil'],
-                  ['retirada', 'Retirar na loja', 'Grátis · Campinas - SP'],
+                  ['retirada', 'Retirar na loja', cidade ? `Grátis · ${cidade}` : 'Grátis'],
                 ] as const
               ).map(([valor, titulo, sub]) => (
                 <button

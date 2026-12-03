@@ -1,18 +1,20 @@
 import type { Metadata } from 'next';
 import PaginaTexto from '@/components/PaginaTexto';
-import { LOJA, whatsappLink } from '@/lib/loja';
+import { whatsappLink } from '@/lib/loja';
+import { getLoja } from '@/lib/catalogo';
 
 export const metadata: Metadata = {
   title: 'Trocas e devoluções',
-  description: 'Como trocar ou devolver um produto comprado na Freitas Imports.',
+  description: 'Como trocar ou devolver um produto comprado na loja.',
 };
 
-export default function TrocasPage() {
+export default async function TrocasPage() {
+  const loja = await getLoja();
   return (
     <PaginaTexto titulo="Trocas e devoluções" atualizado="30/11/2026">
       <p>
         Queremos que você fique satisfeito com a compra. Se algo não ficou bom, fale com a gente pelo{' '}
-        <a href={whatsappLink('Olá! Quero trocar ou devolver um produto.')} target="_blank" rel="noopener noreferrer">
+        <a href={whatsappLink(loja.whatsapp, 'Olá! Quero trocar ou devolver um produto.')} target="_blank" rel="noopener noreferrer">
           WhatsApp
         </a>{' '}
         informando o número do pedido.
@@ -42,7 +44,7 @@ export default function TrocasPage() {
       <h2>Como devolver</h2>
       <ul>
         <li>Fale com a gente pelo WhatsApp com o número do pedido.</li>
-        <li>Combinamos o envio ou a entrega na loja: {LOJA.endereco}.</li>
+        <li>Combinamos o envio ou a entrega na loja: {loja.endereco}.</li>
         <li>Recebido e conferido o produto, o reembolso é feito em até 7 dias úteis.</li>
         <li>No cartão de crédito, o estorno aparece na fatura conforme o prazo do banco emissor.</li>
       </ul>

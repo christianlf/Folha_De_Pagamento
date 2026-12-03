@@ -4,7 +4,8 @@ import { Suspense } from 'react';
 import { notFound } from 'next/navigation';
 import ProductCard from '@/components/ProductCard';
 import ProdutoDetalhe from './ProdutoDetalhe';
-import { getProduto, getProdutos, getSlugsProdutos } from '@/lib/catalogo';
+import { getLoja, getProduto, getProdutos, getSlugsProdutos } from '@/lib/catalogo';
+import { logoDa } from '@/lib/loja';
 import { siteUrl } from '@/lib/site';
 
 export const revalidate = 60;
@@ -19,12 +20,12 @@ export async function generateStaticParams() {
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug } = await params;
-  const produto = await getProduto(slug);
+  const [produto, loja] = await Promise.all([getProduto(slug), getLoja()]);
   if (!produto) return { title: 'Produto não encontrado' };
   return {
     title: produto.name,
     description: produto.description.slice(0, 160),
-    openGraph: { images: produto.images[0] ? [produto.images[0].url] : ['/logo.png'] },
+    openGraph: { images: produto.images[0] ? [produto.images[0].url] : [logoDa(loja)] },
   };
 }
 

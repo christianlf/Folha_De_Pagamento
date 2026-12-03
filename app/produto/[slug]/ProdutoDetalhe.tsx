@@ -6,11 +6,13 @@ import Link from 'next/link';
 import type { Product } from '@/types';
 import { useCart } from '@/context/CartContext';
 import { formatPrice, calculateDiscount } from '@/lib/utils';
-import { LOJA, whatsappLink } from '@/lib/loja';
+import { whatsappLink } from '@/lib/loja';
+import { useLoja } from '@/components/LojaContext';
 import { IconeSacola, IconeWhatsapp } from '@/components/icones';
 
 export default function ProdutoDetalhe({ produto }: { produto: Product }) {
   const { addToCart } = useCart();
+  const loja = useLoja();
   const [foto, setFoto] = useState(0);
   const [tamanho, setTamanho] = useState(() => (temUm(produto, 'size') ? (produto.variants[0]?.size ?? '') : ''));
   const [cor, setCor] = useState(() => (temUm(produto, 'color') ? (produto.variants[0]?.color ?? '') : ''));
@@ -221,7 +223,7 @@ export default function ProdutoDetalhe({ produto }: { produto: Product }) {
         )}
 
         <a
-          href={whatsappLink(mensagemWhats)}
+          href={whatsappLink(loja.whatsapp, mensagemWhats)}
           target="_blank"
           rel="noopener noreferrer"
           className="mt-4 flex h-12 items-center justify-center gap-2 rounded-full border border-borda text-texto transition-colors hover:border-ouro hover:text-ouro"
@@ -234,7 +236,7 @@ export default function ProdutoDetalhe({ produto }: { produto: Product }) {
           {[
             'Pix ou cartão, com pagamento seguro',
             'Envio para todo o Brasil',
-            'Retire grátis na loja em Campinas',
+            loja.cidade ? `Retire grátis na loja em ${loja.cidade}` : 'Retire grátis na loja',
             'Troca e devolução em 7 dias',
           ].map((t) => (
             <li key={t} className="flex items-center gap-2">
@@ -244,7 +246,7 @@ export default function ProdutoDetalhe({ produto }: { produto: Product }) {
           ))}
         </ul>
         <p className="mt-4 text-xs text-suave">
-          Na loja física também aceitamos: {LOJA.pagamento.toLowerCase()}.{' '}
+          Na loja física também aceitamos: {loja.pagamento.toLowerCase()}.{' '}
           <Link href="/trocas" className="text-ouro hover:underline">
             Política de trocas
           </Link>

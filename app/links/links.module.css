@@ -5,9 +5,10 @@
   --line: #3a3122;
   --ink: #efe6d2;
   --mute: #a99d86;
-  --g1: #a8822f;
-  --g2: #e9cf86;
-  --g3: #c9a24a;
+  /* tons da cor de destaque da loja (Admin → Configurações da loja) */
+  --g1: var(--color-ouro-escuro);
+  --g2: var(--color-ouro-claro);
+  --g3: var(--color-ouro);
   --gold: linear-gradient(115deg, var(--g1) 0%, var(--g2) 38%, #fff1c4 50%, var(--g2) 62%, var(--g1) 100%);
 
   position: relative;

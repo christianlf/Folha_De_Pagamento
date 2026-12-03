@@ -5,7 +5,7 @@ import { after } from 'next/server';
 import { z } from 'zod';
 import { createAdminClient, temChaveSecreta } from '@/lib/supabase/admin';
 import { criarPreferencia, mpHabilitado } from '@/lib/pagamento/mercadopago';
-import { FRETE } from '@/lib/loja';
+import { getLoja } from '@/lib/catalogo';
 import { dentroDoLimite } from '@/lib/limite';
 import { avisarDono } from '@/lib/aviso';
 import {
@@ -115,11 +115,11 @@ export async function finalizarPedido(_anterior: EstadoCheckout, formData: FormD
       )
       .in('id', [...qtdPorVariante.keys()]);
 
-  // As 4 consultas não dependem uma da outra: vão ao banco AO MESMO TEMPO
+  // As consultas não dependem uma da outra: vão ao banco AO MESMO TEMPO
   // (como as threads com start()/join() do trabalho de PPeD). Antes eram em
   // fila, uma esperando a outra. A conferência final de estoque continua
   // sendo feita dentro do banco, de forma atômica, pelo criar_pedido.
-  const [abertos, , resVariantes, resCupom] = await Promise.all([
+  const [abertos, , resVariantes, resCupom, loja] = await Promise.all([
     // Pedido pelo WhatsApp reserva estoque sem pagar: no máximo 2 em aberto por telefone
     d.metodo === 'whatsapp'
       ? supabase
@@ -139,6 +139,7 @@ export async function finalizarPedido(_anterior: EstadoCheckout, formData: FormD
           .eq('code', codigoCupom)
           .maybeSingle()
       : null,
+    getLoja(), // regras de frete desta loja
   ]);
 
   if (abertos && (abertos.count ?? 0) >= 2) {
@@ -198,7 +199,7 @@ export async function finalizarPedido(_anterior: EstadoCheckout, formData: FormD
     desconto = r.desconto;
   }
 
-  const frete = calcularFrete(d.entrega, d.cep, subtotal - desconto, FRETE);
+  const frete = calcularFrete(d.entrega, d.cep, subtotal - desconto, loja.frete);
   if (frete === null) return { erro: 'CEP inválido.' };
 
   const totais = calcularTotais(itens, desconto, frete);
